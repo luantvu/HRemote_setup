@@ -1,3 +1,10 @@
+## 2.28
+
+- Thêm mục Trình chiếu, tắt sẵn: phủ máy chiếu bằng hình nền có ảnh, logo, tên cơ quan, tên cuộc họp và đồng hồ, không để lộ màn hình làm việc.
+- Khi dừng chiếu, HRemote trả lại chế độ màn hình như trước.
+- Trong lúc chiếu, HRemote không tự cập nhật và không tự khóa máy.
+- Chưa thử với máy chiếu thật.
+
 ## 2.27
 
 - iPhone: nút Ảnh có thể vào thẳng thư viện qua ứng dụng Phím tắt. Mặc định tắt, bật trong Thêm, Tùy chỉnh.
