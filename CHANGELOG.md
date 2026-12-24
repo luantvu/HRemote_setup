@@ -1,3 +1,7 @@
+## 2.23
+
+- Điện thoại: trong hàng phím mặc định, Chọn hết đứng ngay sau Dán.
+
 ## 2.22
 
 - Điện thoại: chọn được kiểu thao tác, có hình mô phỏng (Thêm, Tùy chỉnh, Kiểu thao tác).
