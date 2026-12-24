@@ -1,3 +1,9 @@
+## 2.25
+
+- HRemote tự chạy lại khi bị treo hoặc dừng đột ngột.
+- Tự bật lại kết nối Tailscale nếu bị mất.
+- Công tắc mới trong Cài đặt: Giữ máy thức khi cắm điện, mặc định bật.
+
 ## 2.24
 
 - Điều khiển từ máy Windows khác: mọi tổ hợp Ctrl, Alt, phím Windows và Print Screen sang máy đích. Ctrl + Alt + Home để về máy đang ngồi.
