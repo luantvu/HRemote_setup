@@ -1,3 +1,7 @@
+## 2.21
+
+- Điện thoại: tự sắp xếp hàng phím phía trên bàn phím (Thêm, Tùy chỉnh, Sắp xếp hàng phím).
+
 ## 2.20
 
 - Điện thoại: kéo dọc để phóng to thu nhỏ, kéo ngang để dời hình.
