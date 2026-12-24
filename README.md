@@ -2,7 +2,7 @@
 
 Điều khiển máy Windows của bạn từ iPhone, iPad hoặc máy Windows khác, qua Tailscale.
 
-**[Tải HRemote 2.25](https://github.com/luantvu/HRemote_setup/raw/main/HRemote-2.25.zip)** · [Có gì mới](CHANGELOG.md)
+**[Tải HRemote 2.26](https://github.com/luantvu/HRemote_setup/raw/main/HRemote-2.26.zip)** · [Có gì mới](CHANGELOG.md)
 
 1. Tải tệp ZIP ở trên, giải nén rồi mở `HRemote.exe`.
 2. Cần Windows 10 trở lên và [Tailscale](https://tailscale.com/download) đã đăng nhập trên cả hai thiết bị.

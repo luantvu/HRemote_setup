@@ -1,3 +1,8 @@
+## 2.26
+
+- Nút Ứng dụng trên điện thoại: chọn một ứng dụng để điều khiển riêng, vừa màn hình điện thoại.
+- Claude có thêm nút phiên mới, đổi phiên, chế độ, mô hình, dừng.
+
 ## 2.25
 
 - HRemote tự chạy lại khi bị treo hoặc dừng đột ngột.
