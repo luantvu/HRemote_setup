@@ -1,3 +1,9 @@
+## 2.19
+
+- Giao diện mới trên Windows: menu bên trái gồm Máy của tôi, Ghép thiết bị và Cài đặt.
+- Giao diện mới trên điện thoại: bảng Thêm và các màn hình trạng thái.
+- Bảng Cài đặt mới trong cửa sổ đang điều khiển.
+
 ## 2.18
 
 - Hiện phần trăm tải và trạng thái khi cập nhật: trong cửa sổ HRemote, trên điện thoại và trên máy đang điều khiển.
