@@ -1,3 +1,10 @@
+## 2.20
+
+- Điện thoại: kéo dọc để phóng to thu nhỏ, kéo ngang để dời hình.
+- Bấm đúp, lần thứ hai giữ rồi rê để cuộn dọc hoặc ngang. Cuộn hai ngón mượt hơn.
+- Giữ phím cách để đổi EN/VI. Phím Xuống dòng nằm ở cuối hàng.
+- Nút Album và nút Kèm tệp: tệp được dán thẳng vào ứng dụng đang mở.
+
 ## 2.19
 
 - Giao diện mới trên Windows: menu bên trái gồm Máy của tôi, Ghép thiết bị và Cài đặt.
