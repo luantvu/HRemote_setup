@@ -1,3 +1,7 @@
+## 2.27
+
+- iPhone: nút Ảnh có thể vào thẳng thư viện qua ứng dụng Phím tắt. Mặc định tắt, bật trong Thêm, Tùy chỉnh.
+
 ## 2.26
 
 - Nút Ứng dụng trên điện thoại: chọn một ứng dụng để điều khiển riêng, vừa màn hình điện thoại.
