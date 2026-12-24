@@ -1,3 +1,10 @@
+## 2.24
+
+- Điều khiển từ máy Windows khác: mọi tổ hợp Ctrl, Alt, phím Windows và Print Screen sang máy đích. Ctrl + Alt + Home để về máy đang ngồi.
+- Chép tệp có thanh tiến trình: phần trăm, tốc độ, thời gian còn lại, nút Dừng. Gửi ảnh, tệp từ điện thoại cũng có.
+- Khi không thấy được màn hình máy đích, HRemote nói đúng lý do, không còn báo nhầm hộp thoại quản trị.
+- Tự đóng trình bảo vệ màn hình khi đang có người xem.
+
 ## 2.23
 
 - Điện thoại: trong hàng phím mặc định, Chọn hết đứng ngay sau Dán.
