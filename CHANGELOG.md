@@ -1,3 +1,9 @@
+## 2.22
+
+- Điện thoại: chọn được kiểu thao tác, có hình mô phỏng (Thêm, Tùy chỉnh, Kiểu thao tác).
+- Kéo một ngón: cuộn nếu chỗ đó cuộn được, không thì dời hình. Bấm đúp, giữ rồi rê để phóng to, thu nhỏ.
+- Thao tác hai ngón dễ nhận hơn. Hàng phím có thứ tự mặc định mới.
+
 ## 2.21
 
 - Điện thoại: tự sắp xếp hàng phím phía trên bàn phím (Thêm, Tùy chỉnh, Sắp xếp hàng phím).
