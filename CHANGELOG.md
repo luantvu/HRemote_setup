@@ -1,3 +1,11 @@
+## 2.29
+
+- Trình chiếu (vẫn tắt sẵn): kéo chọn vùng hoặc bấm vào một cửa sổ để chiếu trực tiếp.
+- Thanh điều khiển khi chiếu có Tạm dừng, Nền chờ, Chọn vùng, Chụp nền chờ, Dừng chiếu.
+- Chụp nhanh một vùng màn hình làm nền chờ.
+- Rút máy chiếu quá 15 phút thì HRemote khóa lại máy và tự cập nhật như thường.
+- Chưa thử với máy chiếu thật.
+
 ## 2.28
 
 - Thêm mục Trình chiếu, tắt sẵn: phủ máy chiếu bằng hình nền có ảnh, logo, tên cơ quan, tên cuộc họp và đồng hồ, không để lộ màn hình làm việc.
