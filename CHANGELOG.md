@@ -1,3 +1,9 @@
+## 2.30
+
+- Trình chiếu (vẫn tắt sẵn): nút Vẽ trên thanh điều khiển, vẽ lên vùng đang chiếu bằng bộ công cụ của HKeys, máy chiếu hiện theo.
+- Chép hoặc lưu được hình đã vẽ.
+- Chưa thử với máy chiếu thật.
+
 ## 2.29
 
 - Trình chiếu (vẫn tắt sẵn): kéo chọn vùng hoặc bấm vào một cửa sổ để chiếu trực tiếp.
