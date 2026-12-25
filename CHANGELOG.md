@@ -1,3 +1,10 @@
+## 2.38
+
+- Quét giấy tờ: xóa bóng tay, vết nám và dải mặt bàn lọt vào mép giấy. Chỉ sửa đúng các vùng đó, chỗ khác giữ nguyên.
+- Con dấu, ô bảng tô xám và giấy màu được giữ lại.
+- Chữ bị che kín hẳn thì không khôi phục được.
+- Chưa thử trên iPhone thật.
+
 ## 2.37
 
 - Quét giấy tờ, mục Đã quét: xem lại các bản đã quét trên điện thoại, sửa góc, xoay, đổi kiểu ảnh, thêm hoặc bớt trang.
