@@ -1,3 +1,10 @@
+## 2.39
+
+- Quét giấy tờ: sửa lỗi báo không đọc được ảnh khi đổi kiểu ảnh ở phần xem lại. Các bản đã quét trước đây vẫn mở và chỉnh được.
+- Chỉnh không xong thì nút chọn quay về đúng kiểu của hình đang hiện.
+- Kiểu Màu dịu hơn trên thẻ in màu, giữ hoa văn và màu da.
+- Chưa thử trên iPhone thật.
+
 ## 2.38
 
 - Quét giấy tờ: xóa bóng tay, vết nám và dải mặt bàn lọt vào mép giấy. Chỉ sửa đúng các vùng đó, chỗ khác giữ nguyên.
