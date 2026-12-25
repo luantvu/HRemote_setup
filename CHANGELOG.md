@@ -1,3 +1,10 @@
+## 2.35
+
+- Quét giấy tờ: chữ đen đều cả ở góc bị bóng hoặc đèn hắt, nét chữ gọn hơn.
+- Giấy hơi vênh thì dòng chữ được nắn thẳng theo.
+- Kiểu Ảnh gốc chỉ áp cho trang đang xem; trang sau vẫn được làm sạch.
+- Chưa thử lại trên iPhone thật.
+
 ## 2.34
 
 - Quét giấy tờ bằng điện thoại: mở Thêm, Quét giấy tờ. Máy ảnh tự nhận ra tờ giấy, tự chụp khi giữ yên, cắt viền, nắn phẳng và làm sạch nền.
