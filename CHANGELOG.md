@@ -1,3 +1,11 @@
+## 2.41
+
+- Vuốt để cuộn trên điện thoại đều tay hơn: quãng cuộn được rải đều trên máy đích, không dồn thành từng cục.
+- Đang cuộn thì hình tạm giảm nét cho kịp, dừng tay là nét lại.
+- Thêm mục Đo độ mượt khi vuốt (Thêm, Tùy chỉnh): hiện số đo sau mỗi cú vuốt để biết chỗ nào còn chậm.
+- Bánh xe chuột từ cửa sổ điều khiển trên máy Windows khác giữ nguyên từng nấc.
+- Chưa thử trên iPhone và Windows thật.
+
 ## 2.40
 
 - Điều khiển từ điện thoại: hình mượt hơn khi cuộn hoặc xem nội dung chuyển động. Trang xin sẵn vài hình kế tiếp, không chờ từng hình một. Vẫn dùng Safari như cũ, không phải cài gì thêm.
