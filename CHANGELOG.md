@@ -1,3 +1,10 @@
+## 2.31
+
+- Trình chiếu (vẫn tắt sẵn): chọn vùng trong một cửa sổ thì vùng đó đi theo cửa sổ. Dời, đổi cỡ hoặc để cửa sổ khác che lên thì máy chiếu vẫn hiện đầy, bạn cứ làm việc khác trên máy.
+- Thu nhỏ cửa sổ thì máy chiếu giữ hình cuối. Đóng cửa sổ thì máy chiếu hiện hình nền.
+- Chrome, Edge bị che kín hoàn toàn cũng giữ hình cuối; để hở một góc là hình chạy tiếp.
+- Chưa thử trên Windows thật với máy chiếu thật.
+
 ## 2.30
 
 - Trình chiếu (vẫn tắt sẵn): nút Vẽ trên thanh điều khiển, vẽ lên vùng đang chiếu bằng bộ công cụ của HKeys, máy chiếu hiện theo.
