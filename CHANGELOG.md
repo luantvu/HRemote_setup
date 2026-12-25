@@ -1,3 +1,9 @@
+## 2.40
+
+- Điều khiển từ điện thoại: hình mượt hơn khi cuộn hoặc xem nội dung chuyển động. Trang xin sẵn vài hình kế tiếp, không chờ từng hình một. Vẫn dùng Safari như cũ, không phải cài gì thêm.
+- Cửa sổ điều khiển từ máy Windows khác giữ nguyên như trước.
+- Chưa thử trên iPhone và Windows thật.
+
 ## 2.39
 
 - Quét giấy tờ: sửa lỗi báo không đọc được ảnh khi đổi kiểu ảnh ở phần xem lại. Các bản đã quét trước đây vẫn mở và chỉnh được.
