@@ -1,3 +1,11 @@
+## 2.36
+
+- Quét giấy tờ: mở máy ảnh ở 12 MP khi điện thoại cho phép, tự giữ ảnh nét hơn giữa ảnh chụp và khung hình.
+- Nút Camera mới: chụp bằng ứng dụng Camera của iPhone rồi cắt, nắn và làm sạch như thường.
+- Lưu trang ở độ phân giải cao hơn, mép chữ mịn hơn. Tệp vì thế nặng hơn.
+- Phần xem lại ghi rõ ảnh lấy từ đâu và cỡ bao nhiêu.
+- Chưa thử trên iPhone thật.
+
 ## 2.35
 
 - Quét giấy tờ: chữ đen đều cả ở góc bị bóng hoặc đèn hắt, nét chữ gọn hơn.
