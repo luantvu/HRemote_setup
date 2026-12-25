@@ -1,3 +1,8 @@
+## 2.42
+
+- Nút kẹp giấy dưới bàn phím trên điện thoại đổi thành nút Quét giấy tờ, bấm là vào thẳng trang quét.
+- Kèm tệp vẫn có trong bảng Thêm.
+
 ## 2.41
 
 - Vuốt để cuộn trên điện thoại đều tay hơn: quãng cuộn được rải đều trên máy đích, không dồn thành từng cục.
