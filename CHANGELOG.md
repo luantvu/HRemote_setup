@@ -1,3 +1,11 @@
+## 2.43
+
+- Nhập bằng giọng nói: nút micro trên bàn phím HRemote của điện thoại. Google nhận tiếng nói, thêm dấu câu rồi gõ thẳng sang máy đích; đọc xong có thể nói để sửa câu.
+- Cần một khóa Google của riêng bạn, cài một lần trong Thêm, Tùy chỉnh, Nhập bằng giọng nói. Khóa được mã hóa và chỉ nằm trên máy đích. Chưa cài khóa thì tính năng không gửi gì đi.
+- Khi dùng, đoạn đọc được gửi tới Google. Ở gói miễn phí, Google được dùng nội dung để cải thiện sản phẩm, nên đừng đọc nội dung cần giữ kín.
+- Dán vào ô cài đặt trong trang không còn bị gõ sang máy đích.
+- Chưa thử nhận tiếng nói với Google thật và trên iPhone thật.
+
 ## 2.42
 
 - Nút kẹp giấy dưới bàn phím trên điện thoại đổi thành nút Quét giấy tờ, bấm là vào thẳng trang quét.
