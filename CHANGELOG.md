@@ -1,3 +1,9 @@
+## 2.33
+
+- Trình chiếu (vẫn tắt sẵn): chuột trên máy đang dùng không còn phụ thuộc vào việc vẽ hình của khung nhỏ, nên không bị khựng theo khi khung đang mở.
+- Đưa chuột nhanh ra khỏi khung thì con trỏ không còn bị kéo ngược về máy chiếu.
+- Chưa thử trên Windows thật với máy chiếu thật.
+
 ## 2.32
 
 - Trình chiếu (vẫn tắt sẵn): bấm Chọn vùng rồi bấm vào một cửa sổ, ứng dụng đó mở đầy màn trên máy chiếu. Máy đang dùng có một khung nhỏ để xem, bấm và gõ; đổi cỡ khung không ảnh hưởng máy chiếu.
