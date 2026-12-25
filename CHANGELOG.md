@@ -1,3 +1,12 @@
+## 2.37
+
+- Quét giấy tờ, mục Đã quét: xem lại các bản đã quét trên điện thoại, sửa góc, xoay, đổi kiểu ảnh, thêm hoặc bớt trang.
+- Chỉnh xong thì chọn Cập nhật tệp cũ hoặc Lưu thành tệp mới. Tệp trên máy đích đã bị sửa tay thì không bị đè.
+- Lưu bản quét vào ứng dụng Tệp của iPhone bằng một lần bấm sau khi lưu.
+- Chọn lưu PDF hoặc ảnh rời từng trang ngay ở phần xem lại.
+- Chọn nơi lưu có thêm iCloud Drive và OneDrive nếu máy đích có cài.
+- Chưa thử trên iPhone thật và Windows thật.
+
 ## 2.36
 
 - Quét giấy tờ: mở máy ảnh ở 12 MP khi điện thoại cho phép, tự giữ ảnh nét hơn giữa ảnh chụp và khung hình.
