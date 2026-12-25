@@ -1,3 +1,11 @@
+## 2.32
+
+- Trình chiếu (vẫn tắt sẵn): bấm Chọn vùng rồi bấm vào một cửa sổ, ứng dụng đó mở đầy màn trên máy chiếu. Máy đang dùng có một khung nhỏ để xem, bấm và gõ; đổi cỡ khung không ảnh hưởng máy chiếu.
+- Dừng chiếu thì cửa sổ về chỗ cũ.
+- Kéo chọn một vùng vẫn như bản trước.
+- Bấm vào cửa sổ đang bị cửa sổ khác che một phần vẫn chọn đúng cửa sổ đó.
+- Chưa thử trên Windows thật với máy chiếu thật.
+
 ## 2.31
 
 - Trình chiếu (vẫn tắt sẵn): chọn vùng trong một cửa sổ thì vùng đó đi theo cửa sổ. Dời, đổi cỡ hoặc để cửa sổ khác che lên thì máy chiếu vẫn hiện đầy, bạn cứ làm việc khác trên máy.
