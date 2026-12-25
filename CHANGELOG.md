@@ -1,3 +1,12 @@
+## 2.34
+
+- Quét giấy tờ bằng điện thoại: mở Thêm, Quét giấy tờ. Máy ảnh tự nhận ra tờ giấy, tự chụp khi giữ yên, cắt viền, nắn phẳng và làm sạch nền.
+- Nhiều trang ghép thành một PDF, tìm và chép được chữ tiếng Việt; hoặc lưu mỗi trang một ảnh.
+- Lưu thẳng vào thư mục chọn sẵn trên máy đích (mặc định: Tài liệu, Quét HRemote). Không đè tệp cũ.
+- Ảnh chỉ được xử lý trên điện thoại và gửi về máy đích.
+- Gói cài lớn hơn trước, khoảng 20 MB, nên lần cập nhật này tải lâu hơn.
+- Chưa thử trên iPhone thật và Windows thật.
+
 ## 2.33
 
 - Trình chiếu (vẫn tắt sẵn): chuột trên máy đang dùng không còn phụ thuộc vào việc vẽ hình của khung nhỏ, nên không bị khựng theo khi khung đang mở.
