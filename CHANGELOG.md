@@ -1,3 +1,11 @@
+## 2.45
+
+- iPad có bàn phím rời: không hiện bàn phím ảo khi iPad có trackpad hoặc khi vừa gõ phím thật. Gõ được tiếng Việt kiểu Telex, nút VI/EN nằm trên thanh. Bấm Bàn phím vẫn gọi được bàn phím ảo. Chọn Tự nhận, Luôn dùng, Tắt trong Thêm, Tùy chỉnh.
+- Nút Cỡ hình trên iPad (iPhone thì trong Thêm): ba cỡ máy đích hợp với khung hình đang dùng, như iPad Pro 11 inch. Không thấy hình ở cỡ mới thì máy đích tự về cỡ cũ.
+- Thêm Lấp đầy và Thu gọn thanh nút.
+- Danh sách cỡ có thêm các cỡ 3:2 và 4:3 nếu màn hình máy đích nhận được.
+- Chưa thử trên iPad và Windows thật.
+
 ## 2.44
 
 - Tự mở khóa máy đích: chờ tới khi thấy ô mật khẩu rồi mới gõ, thay vì gõ sau 1,5 giây.
