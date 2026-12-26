@@ -1,3 +1,12 @@
+## 2.44
+
+- Tự mở khóa máy đích: chờ tới khi thấy ô mật khẩu rồi mới gõ, thay vì gõ sau 1,5 giây.
+- Chưa thấy ô mật khẩu thì không gõ, và tự thử lại tối đa ba lần khi vẫn có người xem.
+- Lần trước không mở được máy thì điện thoại và cửa sổ điều khiển có nút thử lại mật khẩu đã lưu.
+- hremote.log ghi các bước mở khóa, không ghi mật khẩu.
+- Máy đã cài phần Mở khóa cần làm một lần: mở HRemote trên máy đó, vào Cài đặt, bấm Cài lại (Windows hỏi quyền quản trị). Mật khẩu đã lưu được giữ.
+- Chưa thử trên màn hình khóa Windows thật.
+
 ## 2.43
 
 - Nhập bằng giọng nói: nút micro trên bàn phím HRemote của điện thoại. Google nhận tiếng nói, thêm dấu câu rồi gõ thẳng sang máy đích; đọc xong có thể nói để sửa câu.
