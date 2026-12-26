@@ -1,3 +1,10 @@
+## 2.47
+
+- Máy đích chụp màn hình qua card đồ họa và gửi ngay khi có hình mới, nên hình trên iPhone và iPad ra dày hơn khi cuộn hay xem nội dung chuyển động.
+- Card không hỗ trợ, màn hình xoay dọc hoặc card không trả lời thì tự dùng cách chụp cũ.
+- Đo độ mượt khi vuốt ghi rõ số đo của lần khựng lâu nhất, và có chụp qua card hay không.
+- Chưa thử trên iPhone, iPad thật.
+
 ## 2.46
 
 - Điều khiển từ iPhone, iPad thì màn hình đang xem trên máy đích tự về 1920 × 1080. Không còn điện thoại nào xem khoảng một phút, hoặc HRemote thoát, thì màn hình về cỡ gốc.
