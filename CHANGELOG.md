@@ -1,3 +1,10 @@
+## 2.46
+
+- Điều khiển từ iPhone, iPad thì màn hình đang xem trên máy đích tự về 1920 × 1080. Không còn điện thoại nào xem khoảng một phút, hoặc HRemote thoát, thì màn hình về cỡ gốc.
+- Chọn cỡ khác trong Cỡ màn hình thì dùng cỡ đó tới hết lần điều khiển. Công tắc Tự về 1920 × 1080 bật sẵn, tắt được trên từng thiết bị.
+- Màn hình không nhận 1920 × 1080, hoặc máy đang trình chiếu, thì giữ nguyên. Điều khiển từ máy Windows khác không đổi gì.
+- Chưa thử đổi độ phân giải trên Windows thật.
+
 ## 2.45
 
 - iPad có bàn phím rời: không hiện bàn phím ảo khi iPad có trackpad hoặc khi vừa gõ phím thật. Gõ được tiếng Việt kiểu Telex, nút VI/EN nằm trên thanh. Bấm Bàn phím vẫn gọi được bàn phím ảo. Chọn Tự nhận, Luôn dùng, Tắt trong Thêm, Tùy chỉnh.
