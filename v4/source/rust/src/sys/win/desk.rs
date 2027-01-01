@@ -4,7 +4,7 @@ use super::apps::*;
 use super::caret::Asker;
 use super::lock::{AskMsg, LockClient};
 use super::os::*;
-use super::refusal::{refused, why_hidden};
+use super::refusal::{above, refused, why_hidden};
 use super::tap::ScreenTap;
 use crate::apps::{AppPlace, AppWindow};
 use crate::base::*;
@@ -167,6 +167,18 @@ pub fn monitors() -> Vec<Rect> {
 
 fn send(list: &[INPUT]) -> Res<()> {
     available()?;
+    // Windows bỏ qua thao tác nhắm vào cửa sổ quyền cao hơn mà SendInput vẫn báo đã nhận, nên phải
+    // tự xem trước. Thao tác nhả nút, nhả phím và di con trỏ thì luôn cho qua.
+    let first = &list[0];
+    let (acts, by_mouse) = unsafe {
+        match first.r#type {
+            INPUT_KEYBOARD => (first.Anonymous.ki.dwFlags & KEYEVENTF_KEYUP == 0, false),
+            _ => (first.Anonymous.mi.dwFlags & (MOUSEEVENTF_LEFTDOWN | MOUSEEVENTF_RIGHTDOWN | MOUSEEVENTF_MIDDLEDOWN | MOUSEEVENTF_WHEEL | MOUSEEVENTF_HWHEEL) != 0, true),
+        }
+    };
+    if acts {
+        above(by_mouse)?;
+    }
     unsafe {
         let got = SendInput(list.len() as u32, list.as_ptr(), size_of::<INPUT>() as i32);
         if got as usize != list.len() {

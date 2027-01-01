@@ -110,6 +110,20 @@ pub fn refused(by_mouse: bool, code: u32) -> Error {
     err("Windows chưa nhận thao tác vừa rồi. Hãy thử lại.")
 }
 
+/// Báo lỗi khi cửa sổ sắp nhận thao tác chạy bằng quyền cao hơn HRemote.
+pub fn above(by_mouse: bool) -> Res<()> {
+    let w = if by_mouse {
+        let (x, y) = cursor();
+        unsafe { WindowFromPoint(POINT { x, y }) as Wnd }
+    } else {
+        front()
+    };
+    match higher_owner(w) {
+        (name, true) => Err(admin_window(&name)),
+        _ => Ok(()),
+    }
+}
+
 fn elevated(token: HANDLE) -> bool {
     let (mut e, mut n) = (TOKEN_ELEVATION { TokenIsElevated: 0 }, 0);
     unsafe { GetTokenInformation(token, TokenElevation, &mut e as *mut _ as *mut _, size_of::<TOKEN_ELEVATION>() as u32, &mut n) != 0 && e.TokenIsElevated != 0 }

@@ -1,3 +1,8 @@
+## 4.3.1
+
+- Từ iPhone, iPad bấm và gõ được vào cửa sổ chạy bằng quyền quản trị, ví dụ Task Manager, khi HRemote 4 trên máy đích được cài kèm phần Mở khóa từ xa. Ai vào được HRemote 4 của bạn cũng bấm được các cửa sổ đó.
+- Máy không cài phần đó thì báo rõ cửa sổ nào đang chặn thao tác.
+
 ## 4.3.0
 
 - Biểu tượng HRemote 4 ở khay có mục Máy của tôi, trình chiếu, mở khóa: cửa sổ của HRemote 3 nay chạy trong HRemote 4, gồm phân hệ trình chiếu, cài phần Mở khóa và điều khiển một máy Windows khác cùng tài khoản Tailscale.

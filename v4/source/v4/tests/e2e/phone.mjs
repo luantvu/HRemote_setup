@@ -378,12 +378,12 @@ try {
       await page.evaluate(() => { window.native = []; });
       pc.refuse = 'Task Manager đang chạy bằng quyền quản trị nên Windows chặn thao tác từ xa vào nó.';
       await page.locator('#stage').tap();
-      await until('báo cửa sổ quản trị', async () => /quyền quản trị/.test(await page.locator('#msg').textContent()));
-      if (await page.evaluate(() => window.native.length)) throw new Error('đã bấm vào cửa sổ quản trị');
-      pc.refuse = 'Phần công cụ trên máy đích chưa chạy.';
-      await page.locator('#stage').tap();
       await until('gửi lại qua nhân', () => page.evaluate(() => window.native.includes(2) && window.native.includes(3)));
-      pc.refuse = ''; pc.unlock = false; await page.reload(); await live();
+      pc.unlock = false; await page.reload(); await live(); await page.evaluate(() => { window.native = []; });
+      await page.locator('#stage').tap(); // máy không có phần Mở khóa thì chỉ báo lý do
+      await until('báo cửa sổ quản trị', async () => /quyền quản trị/.test(await page.locator('#msg').textContent()));
+      if (await page.evaluate(() => window.native.length)) throw new Error('đã gửi vào cửa sổ quản trị');
+      pc.refuse = '';
       await page.evaluate(() => { window.native = []; }); pc.dead = true;
       await until('báo phần công cụ', async () => /Phần công cụ/.test(await page.locator('#msg').textContent()));
       await page.locator('#stage').tap();

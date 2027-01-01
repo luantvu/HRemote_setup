@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [ValidateSet('x64')][string]$Architecture='x64',
-    [string]$Version='4.3.0',
+    [string]$Version='4.3.1',
     [string]$Cache=(Join-Path $env:LOCALAPPDATA 'HRemote4Build'),
     [switch]$Tests,
     [switch]$UnitTests,

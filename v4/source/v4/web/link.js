@@ -276,10 +276,10 @@ export function openLink({ touch, full, quality, onState, onRefused, onUpdate })
       mine.catch(() => {}).then(() => { if (posting === mine) posting = null; });
       return mine;
     },
-    /** Phần công cụ không chạy nên thao tác vừa gửi chưa tới nơi: gửi lại qua nhân. Bị chặn vì cửa
-        sổ quyền quản trị thì không gửi lại: có cho bấm vào đó từ xa hay không là do người dùng chọn. */
+    /** Phần công cụ không chạy nên thao tác vừa gửi chưa tới nơi: gửi lại qua nhân. Cửa sổ
+        quyền quản trị thì chỉ nhân chạy như dịch vụ (máy có phần Mở khóa từ xa) bấm được. */
     retry(why) {
-      if (!/^Phần công cụ/.test(why)) return false;
+      if (!(/quyền quản trị/.test(why) && link.unlocks) && !/^Phần công cụ/.test(why)) return false;
       if (performance.now() < directUntil) return true;
       const again = sent.splice(0);
       direct = toCore();

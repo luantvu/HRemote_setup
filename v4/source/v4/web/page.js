@@ -7,7 +7,7 @@ const stage = $('stage'), view = $('view'), video = $('screen');
 const canvas = { width: 16, height: 9 }; // cỡ khung đang xem, theo điểm ảnh của máy đích
 const touch = matchMedia('(pointer: coarse)').matches;
 let area = '', app = null;
-let mon = 0, monitors = 1, fast = localStorage.getItem('fast') === '1', dragMode = false, mouseMode = localStorage.getItem('mouse') === '1';
+let mon = 0, monitors = 1, fast = localStorage.getItem('fast4') === '1', dragMode = false, mouseMode = localStorage.getItem('mouse') === '1';
 let cx = 0, cy = 0;
 
 /* ---- thông báo ---- */
@@ -1712,7 +1712,7 @@ function item(name, hint, run) {
   };
   return b;
 }
-const fastBtn = item('Hình nhanh hơn, bớt nét', '', () => { fast = !fast; localStorage.setItem('fast', fast ? '1' : '0'); setFast(); link.tune(); });
+const fastBtn = item('Hình nhanh hơn, bớt nét', '', () => { fast = !fast; localStorage.setItem('fast4', fast ? '1' : '0'); setFast(); link.tune(); });
 const setFast = () => fastBtn.show('', fast);
 let sound = localStorage.getItem('sound') === '1';
 const soundBtn = item('Nghe tiếng máy đích', '', () => { sound = !sound; localStorage.setItem('sound', sound ? '1' : '0'); soundBtn.show('', sound); link.sound(); });

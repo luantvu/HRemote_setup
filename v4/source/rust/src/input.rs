@@ -237,12 +237,11 @@ impl Controller {
                     if !(0..=2).contains(&e.b) {
                         return Err(err("nút chuột không hợp lệ"));
                     }
-                    if e.t == "down" {
-                        m.buttons.insert(e.b);
-                    } else {
-                        m.buttons.remove(&e.b);
-                    }
+                    m.buttons.remove(&e.b);
                     self.d.button(e.b, e.t == "down")?;
+                    if e.t == "down" {
+                        m.buttons.insert(e.b); // bị từ chối thì không có gì để nhả
+                    }
                 }
                 "wheel" => {
                     let (dx, dy) = (e.dx.clamp(-2400, 2400), e.dy.clamp(-2400, 2400));

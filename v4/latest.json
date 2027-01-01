@@ -1,4 +1,4 @@
 {
- "manifest": "{\"version\": \"4.3.0\", \"notes\": \"Trình chiếu, mở khóa và điều khiển từ máy Windows khác có trong HRemote 4. Vẫn bấm và gõ được khi phần công cụ vừa bị tắt.\", \"platforms\": {\"windows-x64-setup\": {\"version\": \"4.3.0\", \"urls\": [\"https://raw.githubusercontent.com/luantvu/HRemote_setup/main/v4/HRemote4-4.3.0-setup.exe\"], \"sha256\": \"6b308e6ac4b0f2c540549cc3b8723b87064a66b6d398e9369940e8c4d41dd728\"}}}",
- "signature": "0030209196817a9dcf671cb8d1aa52809aae1398926281e9a286f99a246ee7499c781625b19cff1b4cb5e4b7487978cec33bb09bfeeb2f9b25186e90e1fe3cae"
+ "manifest": "{\"version\": \"4.3.1\", \"notes\": \"Bấm và gõ được vào cửa sổ quyền quản trị, ví dụ Task Manager, khi máy đích có phần Mở khóa từ xa.\", \"platforms\": {\"windows-x64-setup\": {\"version\": \"4.3.1\", \"urls\": [\"https://raw.githubusercontent.com/luantvu/HRemote_setup/main/v4/HRemote4-4.3.1-setup.exe\"], \"sha256\": \"d56807e5b900e717984dec99771b30983f926912647e5eff6cbb386e5ced8935\"}}}",
+ "signature": "1d7dbb93ead8e8189c0496728070ca92e19c736a7882b5033666ce1b6261f6005a8878c3c270159734d674a7e9ff2d8ea6ddb64306f3dff7d215092aa5667cfd"
 }
