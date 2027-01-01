@@ -73,6 +73,19 @@ export function installTools({ touchViewer, input, zoom, stage, getHost, getDisp
   const iconButton = (icon, label, run) => { const b = button('', run); b.innerHTML = svg(icons[icon]); b.setAttribute('aria-label', label); return b; };
   const fail = (e) => showToast(e?.message || 'Lệnh chưa tới máy đích. Hãy thử lại.', 5000);
 
+  /* Cho máy đích biết còn người đang xem: nó tự gõ mật khẩu đã lưu lúc mới vào, và chỉ khóa lại
+     khi không còn ai. Máy vừa được mở khóa thì nối lại. */
+  (async () => {
+    for (let was = false; ; await new Promise((r) => setTimeout(r, was ? 2000 : 20000))) {
+      if (document.hidden) continue;
+      try {
+        const { locked } = await api('/api/view');
+        if (was && !locked && !isConnected()) $('reconnect').click();
+        was = Boolean(locked);
+      } catch {}
+    }
+  })();
+
   const keyboard = touchViewer ? installOwnKeyboard({
     input, zoom, touchViewer, showToast, openPanel, closePanel,
     onToggle: () => { refreshTouchMode(); refit(); },

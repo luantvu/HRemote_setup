@@ -65,6 +65,11 @@ try {
     Run-Setup '/VERYSILENT --no-remote-unlock'
     Wait-For 'cài đè xong vẫn chạy' 40 { (Call '/api/tools').Content -match '"ok":\s*true' } | Out-Null
 
+    # Có phần Mở khóa từ xa: nhân chạy trong dịch vụ của Windows, phần phụ vẫn phải chạy cùng người dùng.
+    Run-Setup '/VERYSILENT --remote-unlock'
+    Wait-For 'chạy trong dịch vụ' 60 { (Call '/api/status').Content -match '"remoteUnlock":\s*true' } | Out-Null
+    Wait-For 'phần phụ chạy cùng dịch vụ' 60 { (Call '/api/view').Content -match '"screen"' } | Out-Null
+
     Run-Setup '--uninstall /VERYSILENT'
     Wait-For 'gỡ xong không còn tiến trình' 30 { -not (Get-Process HRemote4, HRemote4.Tools -ErrorAction SilentlyContinue) } | Out-Null
     if (Test-Path "$dir\HRemote4.exe") { throw 'gỡ xong vẫn còn HRemote4.exe' }

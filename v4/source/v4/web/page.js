@@ -205,7 +205,7 @@ async function updateNow() {
 $('upNow').onclick = updateNow;
 $('upLater').onclick = () => { upHidden = up.stage + (up.version || ''); $('up').hidden = true; };
 // Hình bên dưới chặn touchstart, nên không để lần chạm vào nút lọt xuống đó.
-for (const id of ['send', 'up', 'state', 'front', 'sized']) for (const t of ['touchstart', 'pointerdown', 'pointerup']) $(id).addEventListener(t, e => e.stopPropagation());
+for (const id of ['send', 'up', 'unlock', 'state', 'front', 'sized']) for (const t of ['touchstart', 'pointerdown', 'pointerup']) $(id).addEventListener(t, e => e.stopPropagation());
 /* Khi chưa có hình để xem thì cả khung nói rõ đang chờ gì. Chỉ hụt một lần thì
    giữ hình cũ và báo nhỏ, để mạng chớp tắt không làm màn hình nhảy. */
 const host = /^[a-z][a-z0-9-]*\./i.test(location.hostname) ? location.hostname.split('.')[0] : 'máy đích';
@@ -218,7 +218,30 @@ function showState(kind, title, text) {
   $('stateRetry').hidden = kind !== 'lost' && kind !== 'tap'; $('stateRetry').textContent = kind === 'tap' ? 'Xem hình' : 'Thử lại ngay';
   if (kind !== 'locked') openMenu(false);
 }
-$('stateRetry').onclick = () => { link.tap(); restart(); };
+$('stateRetry').onclick = () => { if (state === 'locked') return unlock(); link.tap(); restart(); };
+/* Mật khẩu Windows đã lưu trên máy đích: lúc vừa vào thì máy đích tự gõ, còn đây là nút để gõ lại. */
+let lock = '';
+function showLock(now = '') {
+  lock = now;
+  const saved = now === 'saved' || now === 'failed', name = now === 'failed' ? 'Thử nhập lại mật khẩu đã lưu' : 'Mở khóa máy đích';
+  $('unlock').hidden = !saved || state === 'locked'; $('unlock').textContent = name;
+  if (state !== 'locked') return;
+  $('stateRetry').hidden = !saved; $('stateRetry').textContent = name;
+  const text = saved ? 'Máy đích đang khóa màn hình' : lockedText;
+  if ($('stateText').textContent !== text) $('stateText').textContent = text;
+}
+async function unlock() {
+  const all = [$('unlock'), $('stateRetry')];
+  for (const b of all) b.disabled = true;
+  note('Đang mở khóa máy đích', false, true);
+  try {
+    const r = await fetch('/api/unlock', { method: 'POST', signal: AbortSignal.timeout(55000) });
+    note(r.ok ? 'Đã mở khóa' : await said(r), !r.ok, !r.ok);
+  } catch { note('Chưa mở khóa được. Hãy thử lại.', true); }
+  for (const b of all) b.disabled = false;
+  restart();
+}
+$('unlock').onclick = unlock;
 function setState(s, text) {
   if (s === 'lost') {
     if (++misses < 2 && state === 'ok') { note('Mất kết nối, đang thử lại', true, true); return; }
@@ -230,7 +253,7 @@ function setState(s, text) {
   }
   state = s;
 }
-const lockedText = 'Máy đích đang khóa màn hình hoặc hiện hộp thoại quản trị. Cần mở trực tiếp trên máy đó.';
+const lockedText = 'Máy đích đang khóa màn hình hoặc hiện hộp thoại quản trị. Cần mở trực tiếp trên máy đó, hoặc lưu sẵn mật khẩu trong phần Mở khóa của HRemote trên máy đó.';
 function sawState(kind, text) {
   if (kind === 'ok') return setState('ok', '');
   if (kind === 'load') { state = ''; misses = 0; return showState('load', 'Đang vào ' + host, 'Thường mất một đến hai giây'); }
@@ -244,6 +267,24 @@ function restart() { tag = ''; cut.abort(); cut = new AbortController(); wake();
 const handheld = touch && guess() !== 'Máy tính'; // iPhone, iPad
 let autoSize = localStorage.getItem('autosize') !== '0'; // máy đích về 1920 × 1080 khi đang điều khiển từ đây (borrow.go)
 const wanted = () => `mon=${mon}&app=${app?.id || 0}&caret=${typing ? 1 : 0}&cursor=${mouseMode ? 1 : 0}`;
+/* Màn hình khóa: có phần Mở khóa trên máy đích thì vẫn xem, chạm và gõ được. Tạm tắt gõ dấu, kẻo
+   mật khẩu bị đổi chữ. */
+let lockedViet = null;
+function sawLock() {
+  if (lockedViet !== null || !link.unlocks || !link.ready || !link.screen) return;
+  lockedViet = viet; viet = false;
+  link.lockScreen(true);
+  frame(link.screen, link.screen); area = screenNow = ''; single = 0; zoom = 1; layout();
+  dropMods(); resetLive(); endWord(); drawKeys(); showLang();
+  note('Máy đích đang khóa. Chạm vào hình, mở Bàn phím rồi gõ mật khẩu.', false, true);
+}
+function leaveLock() {
+  showLock();
+  if (lockedViet === null) return;
+  viet = lockedViet; lockedViet = null;
+  link.lockScreen(false);
+  resetLive(); endWord(); drawKeys(); showLang(); note('');
+}
 /* Hỏi máy đích đang xem khung nào, con trỏ và chỗ nhập ở đâu. Máy đích giữ câu hỏi tới khi có gì
    khác với lần trước (tag). Hình thì tự tới, xem link.js. */
 async function loop() {
@@ -252,11 +293,13 @@ async function loop() {
     const mine = cut, want = wanted(), late = setTimeout(() => mine.abort(), 12000);
     try {
       const r = await fetch(`/api/view?${want}&tag=${tag}`, { signal: mine.signal, cache: 'no-store' });
+      if (r.status === 503) sawLock(); // chưa ai đăng nhập thì phần công cụ chưa chạy
       if (!r.ok) throw new Error(await said(r));
       const head = await r.json();
       if (want !== wanted()) { tag = ''; continue; } // vừa đổi màn, đổi ứng dụng
       tag = head.tag;
-      if (head.locked) { await sleep(500); continue; }
+      if (head.locked) { showLock(head.lock); sawLock(); await sleep(500); continue; }
+      leaveLock();
       see(head); link.follow(head.screen);
       if (state === 'locked') { await sleep(300); if (state === 'locked') link.start(); } // vừa được mở khóa
     } catch {
@@ -1525,6 +1568,7 @@ function mod(label, k) {
 }
 const pasteButton = () => plain('Dán từ ' + phone, () => { openMenu(false); pasteHere(); });
 function swapLang() {
+  if (lockedViet !== null) { note('Đang ở màn hình khóa nên không gõ dấu'); return; }
   viet = !viet; localStorage.setItem('viet', viet ? '1' : '0'); endWord(); drawKeys(); showLang();
   note(viet ? 'VI: gõ dấu tiếng Việt kiểu Telex' : 'EN: gõ không dấu');
 }

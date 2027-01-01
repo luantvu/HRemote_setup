@@ -1,3 +1,11 @@
+## 4.2.1
+
+- Mở khóa Windows từ xa: máy đích tự gõ mật khẩu đã lưu khi bạn bắt đầu điều khiển, hoặc bấm nút Mở khóa máy đích. Cần phần Mở khóa đã cài trước đó.
+- Cài HRemote 4 kèm phần chạy như dịch vụ thì xem và gõ được ngay ở màn hình khóa.
+- Nếu địa chỉ Tailscale của máy chưa có dịch vụ nào khác dùng, HRemote 4 mở được bằng địa chỉ đó mà không cần :7543.
+- Màn hình máy đích không còn nháy đổi cỡ liên tục khi chưa nối được hình.
+- Chưa thử trên iPhone, iPad thật.
+
 ## 4.2.0
 
 - iPhone và iPad dùng lại giao diện và cách thao tác của HRemote 2: cử chỉ một ngón và hai ngón, bàn phím riêng, thanh nút, bảng Thêm, cỡ màn hình, điều khiển riêng một ứng dụng. Phần hình vẫn là của HRemote 4.

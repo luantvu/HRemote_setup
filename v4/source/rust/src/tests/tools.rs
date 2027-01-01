@@ -18,7 +18,7 @@ fn only_the_core() {
         assert_eq!(x.call("GET", "/api/focus", "", &h).code, 403, "{name}");
     }
     // Phần của nhân thì phần phụ không làm.
-    for path in ["/", "/api/info", "/api/screen", "/api/quit", "/api/clipboard", "/api/unlock"] {
+    for path in ["/", "/api/info", "/api/screen", "/api/quit", "/api/clipboard"] {
         assert_eq!(x.call("GET", path, "", &k).code, 404, "{path}");
     }
     let plain = start();

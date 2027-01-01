@@ -1,4 +1,4 @@
 {
- "manifest": "{\"version\": \"4.2.0\", \"notes\": \"Điện thoại và iPad dùng lại giao diện và cách thao tác của bản cũ, trên phần hình mượt của HRemote 4.\", \"platforms\": {\"windows-x64-setup\": {\"version\": \"4.2.0\", \"urls\": [\"https://raw.githubusercontent.com/luantvu/HRemote_setup/main/v4/HRemote4-4.2.0-setup.exe\"], \"sha256\": \"366fc5d2d8b29892bf8bad7de95b612c3c53444b6128231025a665843797809f\"}}}",
- "signature": "523e329a24e671fb5af82d68b6b55b8dae8ff890bad3858cf2a44de09d70ba248bdce882fb65384b282288e0365cbbeef6ff81f03d275e9a1353af0e1253b919"
+ "manifest": "{\"version\": \"4.2.1\", \"notes\": \"Mở khóa Windows từ xa, vào được bằng địa chỉ không có :7543, hết nháy màn hình khi nối lại\", \"platforms\": {\"windows-x64-setup\": {\"version\": \"4.2.1\", \"urls\": [\"https://raw.githubusercontent.com/luantvu/HRemote_setup/main/v4/HRemote4-4.2.1-setup.exe\"], \"sha256\": \"08b489c5e4a5e8403a7348361a3a2b4f7629b16b05b87a94e5c4b498e28e58bd\"}}}",
+ "signature": "9aa0e294ae3a8fa1b99285c4ca7d5d8938b0aaf221bca60b8c97f0d1c570577acfbebd49ac3bb236145dd6d34675cdb408525276059ec38983a8a91198b7cdab"
 }

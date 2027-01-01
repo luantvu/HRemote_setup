@@ -362,8 +362,23 @@ inline bool configureServeWith(const Tailnet& net, std::string& err, TailnetErrK
         err = msg;
         return false;
     };
+    // The root address (443) is a convenience: taken only when nobody else has it, and never
+    // a reason to fail, because 7543 is enough to get in.
+    auto takeRoot = [&] {
+        if (net.certDomains.empty() || !net.authority.ends_with(":7543")) return;
+        const std::string dns = net.authority.substr(0, net.authority.size() - 5);
+        std::string ignored, rootErr;
+        auto state = evaluateServeConfig(configDoc.root(), dns + ":443", 443);
+        if (state == ServeRouteState::NeedsConfigure &&
+            runTailscale(L"serve --bg --https=443 http://127.0.0.1:27581", ignored, rootErr, nullptr))
+            state = ServeRouteState::AlreadyConfigured;
+        // Safari without "https://" comes to port 80 and would wait forever; we redirect it.
+        if (state == ServeRouteState::AlreadyConfigured && !configDoc.root()["TCP"].contains("80"))
+            runTailscale(L"serve --bg --http=80 http://127.0.0.1:27581", ignored, rootErr, nullptr);
+    };
     switch (evaluateServeConfig(configDoc.root(), net.authority)) {
         case ServeRouteState::AlreadyConfigured:
+            takeRoot();
             return true;
         case ServeRouteState::PublicFunnel:
             return failFatal("Port 7543 has public Funnel access enabled");
@@ -375,7 +390,9 @@ inline bool configureServeWith(const Tailnet& net, std::string& err, TailnetErrK
     if (net.certDomains.empty())
         return failFatal("Enable MagicDNS and HTTPS Certificates in your Tailscale Admin Console (https://login.tailscale.com/admin/dns).");
     std::string ignored;
-    return runTailscale(L"serve --bg --https=7543 http://127.0.0.1:27581", ignored, err, kindOut);
+    if (!runTailscale(L"serve --bg --https=7543 http://127.0.0.1:27581", ignored, err, kindOut)) return false;
+    takeRoot();
+    return true;
 }
 
 std::wstring executableDirectory();

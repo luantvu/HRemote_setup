@@ -139,6 +139,11 @@ bool fromShortcut(const Req& r) {
     return r.method == "POST" && r.path == "/api/share/photos" && !r.has_header("Origin");
 }
 
+// The same PC answers at https://name:7543 and, when nothing else uses it, at https://name.
+bool isOwnAuthority(const std::string& host, const std::string& authority) {
+    return !host.empty() && (host == authority || (host.find(':') == std::string::npos && host + ":7543" == authority));
+}
+
 void registerTailnetAuth(http::Server& server, HostState& state) {
     server.set_pre_routing_handler([&state](const Req& r, Res& res) {
         bool hostLocal = state.local(r);
@@ -150,7 +155,7 @@ void registerTailnetAuth(http::Server& server, HostState& state) {
                 : isLoopbackPeerSystemTailscaled(r.remote_port, state.port);
             if (proxyOk) {
                 std::lock_guard lock(state.mutex);
-                if (host == state.net.authority && !host.empty()) {
+                if (isOwnAuthority(host, state.net.authority)) {
                     auto ip = peerIP(r);
                     if (!ip.empty()) {
                         if (std::find(state.net.selfIps.begin(), state.net.selfIps.end(), ip) != state.net.selfIps.end()) {
@@ -166,6 +171,15 @@ void registerTailnetAuth(http::Server& server, HostState& state) {
         if (!allowed || r.has_header("Tailscale-Funnel-Request") ||
             (r.method != "GET" && r.method != "HEAD" && !fromShortcut(r) && r.get_header_value("Origin") != (hostLocal ? "http://" : "https://") + host)) {
             replyError(res, "Private same-origin connection required", 403);
+            return http::Server::HandlerResponse::Handled;
+        }
+        if (!hostLocal && r.get_header_value("X-Forwarded-Proto") == "http") {
+            if (r.method != "GET" && r.method != "HEAD") {
+                replyError(res, "Private same-origin connection required", 403);
+            } else {
+                res.status = 302;
+                res.set_header("Location", "https://" + host + "/");
+            }
             return http::Server::HandlerResponse::Handled;
         }
         if (!checkBodyLimit(r, res)) {

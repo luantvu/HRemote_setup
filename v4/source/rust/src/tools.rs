@@ -47,6 +47,7 @@ fn known(path: &str) -> bool {
                 | "/api/view"
                 | "/api/input"
                 | "/api/display"
+                | "/api/unlock"
                 | "/api/share"
                 | "/api/share/photo"
                 | "/api/share/photos"
@@ -102,6 +103,10 @@ impl Server {
         let had = r.q("tag").to_string();
         self.ctl.touch();
         self.apps.touch(app);
+        if self.viewer_for("core").1 {
+            let me = self.clone();
+            go("mở khóa", move || me.greet());
+        }
         if had.is_empty() {
             let me = self.clone();
             go("hỏi ô nhập lần đầu", move || {
@@ -125,7 +130,8 @@ impl Server {
 
     fn view_now(&self, mon: usize, app: u64, caret: bool, cursor: bool) -> Value {
         if self.desk.locked() {
-            return json!({ "locked": true });
+            let st = self.desk.lock_state(); // phần Mở khóa chưa cài thì để trống
+            return json!({ "locked": true, "lock": if st.installed { st.shown() } else { "" } });
         }
         let mons = self.desk.monitors();
         let Some(&first) = mons.first() else { return json!({ "locked": true }) };
@@ -168,20 +174,22 @@ impl Server {
 
 /// Lần đầu chạy bản 4: lấy nơi lưu bản quét, khóa giọng nói và phím tắt đã đặt ở HRemote cũ.
 fn bring_settings(old: &Path, new: &Path) {
-    let mark = new.join("settings-brought");
-    if mark.exists() {
-        return;
-    }
-    for name in ["scan.json", "voice.json", "shortcuts.json"] {
-        let to = new.join(name);
-        if !to.exists() && old.join(name).exists() {
-            match std::fs::copy(old.join(name), &to) {
-                Ok(_) => log!("lấy {name} từ HRemote cũ"),
-                Err(e) => log!("lấy {name} từ HRemote cũ: {e}"),
+    for (mark, names) in [("settings-brought", &["scan.json", "voice.json", "shortcuts.json"][..]), ("settings-brought-2", &["settings.json"][..])] {
+        let mark = new.join(mark);
+        if mark.exists() {
+            continue;
+        }
+        for name in names {
+            let to = new.join(name);
+            if !to.exists() && old.join(name).exists() {
+                match std::fs::copy(old.join(name), &to) {
+                    Ok(_) => log!("lấy {name} từ HRemote cũ"),
+                    Err(e) => log!("lấy {name} từ HRemote cũ: {e}"),
+                }
             }
         }
+        let _ = std::fs::write(mark, "");
     }
-    let _ = std::fs::write(mark, "");
 }
 
 /// Chạy tới khi tiến trình parent (HRemote4.exe) kết thúc.
@@ -194,6 +202,7 @@ pub fn run_tools(key_file: PathBuf, port: u16, photos: &Path, data: &Path, old: 
     let mut s = Server::new(sys::new_desktop()?, photos, data, port)?;
     s.crash = crash;
     s.core_key = Some(key_file);
+    s.recall_ours();
     let s = Arc::new(s);
     let (me, quit) = (s.clone(), s.quit.clone());
     let srv = Service::start(ln, Arc::new(move |r, w| me.handle(r, w)), move |e| {
@@ -204,6 +213,7 @@ pub fn run_tools(key_file: PathBuf, port: u16, photos: &Path, data: &Path, old: 
     go("việc mỗi giây", move || loop {
         std::thread::sleep(secs(1));
         me.apps.expire(APP_LINGER);
+        me.relock();
         me.ctl.release_idle(secs(5)); // mất kết nối khi đang giữ phím hay nút chuột
     });
     let quit = s.quit.clone();

@@ -258,9 +258,11 @@ static void testConfigureServeBoundary() {
         TailnetErrKind kind = TailnetErrKind::Fatal;
         CHECK(runWithStatus(validEmpty, true, calls, err, &kind, net));
         CHECK(kind == TailnetErrKind::None);
-        CHECK(calls.size() == 2);
+        CHECK(calls.size() == 4);
         CHECK(calls[0] == L"serve status --json");
         CHECK(calls[1] == L"serve --bg --https=7543 http://127.0.0.1:27581");
+        CHECK(calls[2] == L"serve --bg --https=443 http://127.0.0.1:27581");
+        CHECK(calls[3] == L"serve --bg --http=80 http://127.0.0.1:27581");
     }
 
     // Valid empty JSON without certDomains fails Fatal and does not invoke serve --bg.
@@ -291,9 +293,11 @@ static void testConfigureServeBoundary() {
         CHECK(calls.size() == 1);
     }
 
-    // Already configured succeeds without invoking serve --bg.
-    {
-        const char* ownCfg = R"({"TCP":{"7543":{"HTTPS":true}},"Web":{"new-pc.tail12345.ts.net:7543":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:27581"}}}}})";
+    // Already configured, or another application on the root address, succeeds without invoking serve --bg.
+    for (const char* ownCfg : {
+        R"({"TCP":{"7543":{"HTTPS":true},"443":{"HTTPS":true},"80":{"HTTP":true}},"Web":{"new-pc.tail12345.ts.net:7543":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:27581"}}},"new-pc.tail12345.ts.net:443":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:27581"}}}}})",
+        R"({"TCP":{"7543":{"HTTPS":true},"443":{"HTTPS":true}},"Web":{"new-pc.tail12345.ts.net:7543":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:27581"}}},"new-pc.tail12345.ts.net:443":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:8787"}}}}})",
+    }) {
         std::vector<std::wstring> calls;
         std::string err;
         TailnetErrKind kind = TailnetErrKind::Fatal;

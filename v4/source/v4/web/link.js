@@ -2,6 +2,7 @@
    xem khung nào, con trỏ ở đâu, ứng dụng nào che lên thì hỏi phần công cụ (/api/view). */
 import { api } from './api.js';
 import { initSession } from './session.js';
+import { atLockScreen } from './at-lock.js';
 
 const FPS = 60;
 // Kênh dữ liệu nhận mỗi tin tối đa 64 KB; đoạn chữ dài hơn đi đường thường.
@@ -42,6 +43,7 @@ export function openLink({ touch, full, quality, onState, onRefused, onUpdate })
   const video = document.getElementById('screen'), connection = document.getElementById('connection');
   let host = null, display = null, resume = null, updating = false, version = '', tries = 0;
   let busy = null, stale = true, size = null, away = 0, turn = 0, posting = null;
+  let failed = false, atLock = null;
 
   const overlay = {
     get hostUpdating() { return updating; },
@@ -55,12 +57,18 @@ export function openLink({ touch, full, quality, onState, onRefused, onUpdate })
     showConnection(title, final) {
       connection.hidden = false;
       stale = true;
+      failed ||= final || tries > 0;
       if (final) onState('lost', title);
       else if (tries++) onState('retry', '');
       else onState('load');
     },
     showAuth() { connection.hidden = false; onState('lost', 'Hãy mở HRemote bằng địa chỉ Tailscale của máy đích.'); },
-    showLocked() { connection.hidden = false; stale = true; onState('locked'); },
+    showLocked() {
+      connection.hidden = false; stale = true; onState('locked');
+      // Có phần Mở khóa thì màn hình khóa cũng xem được; chỉ hụt lúc máy đang chuyển màn.
+      const mine = turn;
+      if (host?.remoteUnlock) setTimeout(() => { if (mine === turn && !document.hidden) start(); }, 1500);
+    },
     receiveHostUpdate: sawUpdate,
   };
   const session = initSession({
@@ -83,6 +91,7 @@ export function openLink({ touch, full, quality, onState, onRefused, onUpdate })
     tries = 0;
     connection.hidden = true;
     onState('ok');
+    if (failed) { failed = false; one(lend).catch(() => {}); }
   }
 
   /* ---- màn hình đang xem ---- */
@@ -101,9 +110,10 @@ export function openLink({ touch, full, quality, onState, onRefused, onUpdate })
     return host;
   }
   /* Máy đích tự trả về cỡ cũ khi không còn ai điều khiển. Vẫn báo khi đã đúng cỡ, vì có thể nó
-     sắp trả về cỡ cũ của lần điều khiển trước. */
+     sắp trả về cỡ cũ của lần điều khiển trước. Lần nối trước hỏng thì chờ có hình đã, kẻo mỗi lần
+     thử lại màn hình máy đích lại nháy một cái. */
   async function lend() {
-    if (!full() || !display || display.isVirtual) return;
+    if (failed || !full() || !display || display.isVirtual) return;
     const want = size || { w: 1920, h: 1080 }, path = '/api/displays/' + encodeURIComponent(display.id);
     const now = { w: display.pixelWidth || display.width, h: display.pixelHeight || display.height };
     try {
@@ -231,10 +241,19 @@ export function openLink({ touch, full, quality, onState, onRefused, onUpdate })
     follow,
     get ready() { return session.current?.pc.connectionState === 'connected' && connection.hidden; },
     get version() { return version; },
+    /** Máy đích có phần Mở khóa: màn hình khóa vẫn xem và gõ được. */
+    get unlocks() { return Boolean(host?.remoteUnlock); },
+    get screen() { return display && [display.x || 0, display.y || 0, display.pixelWidth || display.width, display.pixelHeight || display.height]; },
+    /** Đang ở màn hình khóa: thao tác đi thẳng vào nhân, vì phần công cụ không với tới màn hình đó. */
+    lockScreen(on) {
+      atLock?.release();
+      atLock = on ? atLockScreen((e) => Boolean(session.current?.sendInput?.(e))) : null;
+    },
     /** Người dùng chạm vào lời mời khi trình duyệt không cho tự phát hình. */
     tap() { const go = resume; resume = null; if (go) { onState('load'); go(); } else start(); },
     /** Gửi một loạt thao tác, đúng thứ tự. Kênh đang nối lại, hoặc đoạn chữ quá dài, thì đi đường thường. */
     send(body) {
+      if (atLock) return atLock(body.events) ? Promise.resolve() : Promise.reject(new Error('Thao tác chưa tới máy đích. Hãy thử lại.'));
       const text = JSON.stringify(body), short = text.length < LONGEST / 3 || new TextEncoder().encode(text).length < LONGEST;
       if (short && !posting && session.current?.sendRaw('hr:' + text)) return Promise.resolve();
       const mine = (posting || Promise.resolve()).catch(() => {}).then(async () => {

@@ -193,7 +193,7 @@ bool isToolRoute(std::string_view path) {
     if (path.starts_with("/api/scan/")) return true;
     for (const char* p : {"/api/scan", "/api/apps", "/api/photo", "/api/attach", "/api/voice", "/api/voice/setup",
                           "/api/shortcuts", "/api/focus", "/api/scroll", "/api/tools", "/api/view", "/api/input",
-                          "/api/display", "/api/share", "/api/share/photo", "/api/share/photos", "/api/share/end"})
+                          "/api/display", "/api/unlock", "/api/share", "/api/share/photo", "/api/share/photos", "/api/share/end"})
         if (path == p) return true;
     return false;
 }
@@ -210,7 +210,7 @@ void registerToolRoutes(http::Server& srv, HostState& state) {
                           "/api/shortcuts", "/api/focus", "/api/scroll", "/api/tools", "/api/view", "/api/display",
                           "/api/share", "/api/share/photo"}) srv.Get(p, get);
     for (const char* p : {"/api/scan/{part}", "/api/apps", "/api/photo", "/api/attach", "/api/voice",
-                          "/api/voice/setup", "/api/shortcuts", "/api/input", "/api/display", "/api/share",
+                          "/api/voice/setup", "/api/shortcuts", "/api/input", "/api/display", "/api/unlock", "/api/share",
                           "/api/share/photos", "/api/share/end"}) srv.Post(p, post);
 }
 } // namespace tv::host_detail

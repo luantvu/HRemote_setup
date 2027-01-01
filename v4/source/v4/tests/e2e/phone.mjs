@@ -23,10 +23,10 @@ const pc = {
 };
 const display = () => ({ id: 'd1', name: 'LG', primary: true, x: 0, y: 0, width: pc.size.w, height: pc.size.h, pixelWidth: pc.size.w, pixelHeight: pc.size.h, refreshRate: 60, isVirtual: false });
 const other = () => ({ ...display(), id: 'd2', name: 'Phụ', primary: false, x: pc.second.x, y: 0, width: 1280, height: 1024, pixelWidth: 1280, pixelHeight: 1024 });
-const status = () => ({ name: 'may-dich', platform: 'windows', codecs: ['H264', 'H265'], supportsQualityMode: true, update: pc.update, displays: [display(), other()] });
+const status = () => ({ remoteUnlock: pc.unlock || false, name: 'may-dich', platform: 'windows', codecs: ['H264', 'H265'], supportsQualityMode: true, update: pc.update, displays: [display(), other()] });
 const screens = () => [[0, 0, pc.size.w, pc.size.h], [pc.second.x, 0, 1280, 1024]];
 function view(q) {
-  if (pc.locked) return { locked: true };
+  if (pc.locked) return { locked: true, lock: pc.lock || '' };
   const app = +q.get('app'), at = Math.min(+q.get('mon'), 1), screen = screens()[at], out = { monitors: 2, mon: at, screen, area: screen };
   if (app && pc.gone) out.gone = true;
   else if (app) Object.assign(out, { app, area: pc.app || [200, 100, 800, 600], held: pc.held === app, front: pc.front });
@@ -86,6 +86,7 @@ async function answer(route) {
     if (b.do === 'open') { pc.held = b.id; pc.app = [200, 100, Math.round(b.w * b.wide), Math.round(b.h * b.wide)]; } else if (b.do === 'close') pc.held = 0;
     return give({ status: 204 });
   }
+  if (p === '/api/unlock') { pc.locked = false; return give({ status: 204 }); }
   if (p === '/api/photo') return give(pc.refuse ? json({ error: pc.refuse }, 409) : { status: 204 });
   if (p === '/api/update/install') { pc.update = { current: '4.2.0', state: 'downloading', available: '4.3.0', progress: 0.4 }; return give(json({ ok: true, update: pc.update })); }
   return give(json({ error: 'not found' }, 404));
@@ -117,7 +118,7 @@ function fakePeer() {
     peer.ondatachannel = ({ channel }) => {
       if (channel.label !== 'input') return;
       window.channel = channel;
-      channel.onmessage = async ({ data }) => { if (typeof data === 'string' && data.startsWith('hr:')) { const why = await window.pcInput(data.slice(3)); if (why) channel.send('hr-error:' + why); } };
+      channel.onmessage = async ({ data }) => { if (typeof data !== 'string') (window.native ||= []).push(new Uint8Array(data)[0]); if (typeof data === 'string' && data.startsWith('hr:')) { const why = await window.pcInput(data.slice(3)); if (why) channel.send('hr-error:' + why); } };
     };
     await peer.setRemoteDescription({ type: 'offer', sdp: JSON.parse(init.body).sdp });
     peer.addTrack(stream.getVideoTracks()[0], stream);
@@ -355,6 +356,21 @@ try {
       pc.locked = true; await page.evaluate(() => window.channel.send('session-locked'));
       await until('báo khóa', async () => /khóa/.test(await page.locator('#stateText').textContent()) && shown('state')); await shot('11-khoa');
       pc.locked = false; await live();
+    });
+    await step('Mở khóa bằng mật khẩu đã lưu', async () => {
+      pc.locked = true; pc.lock = 'saved'; await page.evaluate(() => window.channel.send('session-locked'));
+      await until('nút mở khóa', () => page.locator('#stateRetry:text-is("Mở khóa máy đích")').isVisible()); await shot('11-mo-khoa');
+      await page.locator('#stateRetry').tap(); await live(); assert.equal(pc.locked, false); pc.lock = '';
+    });
+    await step('Màn hình khóa có phần Mở khóa', async () => {
+      pc.unlock = true; await page.reload(); await live();
+      pc.locked = true; await until('báo đang khóa', async () => /đang khóa/.test(await page.locator('#msg').textContent()));
+      assert.equal(await shown('state'), false, 'vẫn xem được hình');
+      await page.evaluate(() => { window.native = []; });
+      await page.locator('#stage').tap();
+      await until('nút chuột tới nhân', () => page.evaluate(() => window.native.includes(2) && window.native.includes(3)));
+      await shot('13-go-o-man-khoa');
+      pc.locked = false; await until('hết khóa', async () => !/đang khóa/.test(await page.locator('#msg').textContent())); pc.unlock = false;
     });
     await step('Báo bản mới', async () => {
       pc.update = { current: '4.2.0', state: 'available', available: '4.3.0' };

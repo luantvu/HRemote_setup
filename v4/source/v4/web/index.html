@@ -233,6 +233,8 @@ textarea, /* Thanh chính nổi trên hình; điện thoại nằm ngang thì đ
 #state { position:absolute; inset:0; z-index:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:24px 24px 110px; background:#050706; text-align:center; }
 #state svg { width:36px; height:36px; color:var(--soft); } #state h2 { margin:4px 0 0; font-size:18px; font-weight:600; } #state p { margin:0; max-width:340px; font-size:14px; color:var(--soft); }
 #state button { margin-top:6px; padding:0 20px; }
+#unlock { position:absolute; left:50%; top:64px; transform:translateX(-50%); } #unlock:active { transform:translateX(-50%) scale(.96); } #unlock[hidden] { display:none; }
+#send:not([hidden]) ~ #unlock { top:104px; } #up:not([hidden]) ~ #unlock { top:166px; } #send:not([hidden]) ~ #up:not([hidden]) ~ #unlock { top:208px; }
 #app.away #bar, #app.away #mini { display:none; }
 /* Cỡ màn hình: ba cỡ chọn nhanh, rồi cách hiện hình ngay trên thiết bị này. */
 #sizes .fits { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
@@ -270,6 +272,7 @@ textarea, /* Thanh chính nổi trên hình; điện thoại nằm ngang thì đ
       <div class="acts"><button id="sizedKeep" class="primary">Giữ cỡ này</button><button id="sizedBack">Về cỡ cũ</button></div></div>
     <div id="front" role="status" hidden><div id="frontText"></div>
       <div class="acts"><button id="frontGo" class="primary">Chuyển sang</button><button id="frontBack">Quay lại</button></div></div>
+    <button id="unlock" class="primary" hidden>Mở khóa máy đích</button>
   </div>
   <textarea id="live" aria-label="Gõ thẳng vào máy đích" autocomplete="off" spellcheck="false" enterkeyhint="enter" tabindex="-1"></textarea>
   <div id="shade" hidden></div>
