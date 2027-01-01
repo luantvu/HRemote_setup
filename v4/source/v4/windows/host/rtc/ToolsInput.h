@@ -14,6 +14,7 @@ class InputLink {
 public:
     // Where the companion listens. Set once, before the first session starts.
     static void configure(int port, std::string header, std::string token);
+    static bool reachable();
 
     // refused gets the companion's reason when it turns a batch down.
     explicit InputLink(std::function<void(const std::string&)> refused) : refused_(std::move(refused)) {}

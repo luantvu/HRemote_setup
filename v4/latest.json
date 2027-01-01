@@ -1,4 +1,4 @@
 {
- "manifest": "{\"version\": \"4.2.1\", \"notes\": \"Mở khóa Windows từ xa, vào được bằng địa chỉ không có :7543, hết nháy màn hình khi nối lại\", \"platforms\": {\"windows-x64-setup\": {\"version\": \"4.2.1\", \"urls\": [\"https://raw.githubusercontent.com/luantvu/HRemote_setup/main/v4/HRemote4-4.2.1-setup.exe\"], \"sha256\": \"08b489c5e4a5e8403a7348361a3a2b4f7629b16b05b87a94e5c4b498e28e58bd\"}}}",
- "signature": "9aa0e294ae3a8fa1b99285c4ca7d5d8938b0aaf221bca60b8c97f0d1c570577acfbebd49ac3bb236145dd6d34675cdb408525276059ec38983a8a91198b7cdab"
+ "manifest": "{\"version\": \"4.3.0\", \"notes\": \"Trình chiếu, mở khóa và điều khiển từ máy Windows khác có trong HRemote 4. Vẫn bấm và gõ được khi phần công cụ vừa bị tắt.\", \"platforms\": {\"windows-x64-setup\": {\"version\": \"4.3.0\", \"urls\": [\"https://raw.githubusercontent.com/luantvu/HRemote_setup/main/v4/HRemote4-4.3.0-setup.exe\"], \"sha256\": \"6b308e6ac4b0f2c540549cc3b8723b87064a66b6d398e9369940e8c4d41dd728\"}}}",
+ "signature": "0030209196817a9dcf671cb8d1aa52809aae1398926281e9a286f99a246ee7499c781625b19cff1b4cb5e4b7487978cec33bb09bfeeb2f9b25186e90e1fe3cae"
 }

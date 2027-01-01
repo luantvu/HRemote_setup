@@ -270,13 +270,13 @@ const wanted = () => `mon=${mon}&app=${app?.id || 0}&caret=${typing ? 1 : 0}&cur
 /* Màn hình khóa: có phần Mở khóa trên máy đích thì vẫn xem, chạm và gõ được. Tạm tắt gõ dấu, kẻo
    mật khẩu bị đổi chữ. */
 let lockedViet = null;
-function sawLock() {
-  if (lockedViet !== null || !link.unlocks || !link.ready || !link.screen) return;
+function sawLock(text = 'Máy đích đang khóa. Chạm vào hình, mở Bàn phím rồi gõ mật khẩu.') {
+  if (lockedViet !== null || !link.ready || !link.screen) return;
   lockedViet = viet; viet = false;
   link.lockScreen(true);
   frame(link.screen, link.screen); area = screenNow = ''; single = 0; zoom = 1; layout();
   dropMods(); resetLive(); endWord(); drawKeys(); showLang();
-  note('Máy đích đang khóa. Chạm vào hình, mở Bàn phím rồi gõ mật khẩu.', false, true);
+  note(text, false, true);
 }
 function leaveLock() {
   showLock();
@@ -293,12 +293,13 @@ async function loop() {
     const mine = cut, want = wanted(), late = setTimeout(() => mine.abort(), 12000);
     try {
       const r = await fetch(`/api/view?${want}&tag=${tag}`, { signal: mine.signal, cache: 'no-store' });
-      if (r.status === 503) sawLock(); // chưa ai đăng nhập thì phần công cụ chưa chạy
+      // Phần công cụ không chạy, vì nó vừa bị tắt hoặc chưa ai đăng nhập: nhân vẫn nhận chạm và gõ được.
+      if (r.status === 503) sawLock('Phần công cụ trên máy đích chưa chạy. Vẫn chạm và gõ được, tạm thời không gõ dấu.');
       if (!r.ok) throw new Error(await said(r));
       const head = await r.json();
       if (want !== wanted()) { tag = ''; continue; } // vừa đổi màn, đổi ứng dụng
       tag = head.tag;
-      if (head.locked) { showLock(head.lock); sawLock(); await sleep(500); continue; }
+      if (head.locked) { showLock(head.lock); if (link.unlocks) sawLock(); await sleep(500); continue; }
       leaveLock();
       see(head); link.follow(head.screen);
       if (state === 'locked') { await sleep(300); if (state === 'locked') link.start(); } // vừa được mở khóa
@@ -1568,7 +1569,7 @@ function mod(label, k) {
 }
 const pasteButton = () => plain('Dán từ ' + phone, () => { openMenu(false); pasteHere(); });
 function swapLang() {
-  if (lockedViet !== null) { note('Đang ở màn hình khóa nên không gõ dấu'); return; }
+  if (lockedViet !== null) { note('Lúc này chưa gõ dấu được'); return; }
   viet = !viet; localStorage.setItem('viet', viet ? '1' : '0'); endWord(); drawKeys(); showLang();
   note(viet ? 'VI: gõ dấu tiếng Việt kiểu Telex' : 'EN: gõ không dấu');
 }
@@ -2027,7 +2028,7 @@ function guess() {
 }
 const link = openLink({
   touch: handheld, full: () => handheld && autoSize, quality: () => ({ fast, sound }),
-  onState: sawState, onRefused: refused, onUpdate: showUpdate,
+  onState: sawState, onRefused: why => { if (!link.retry(why)) refused(why); }, onUpdate: showUpdate,
 });
 // Đang điều khiển riêng một ứng dụng thì chờ lâu hơn, vì quay lại sẽ phải thu lại cửa sổ đó.
 link.stay = () => app ? 10000 : 1000;

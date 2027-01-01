@@ -173,7 +173,9 @@ void registerTailnetAuth(http::Server& server, HostState& state) {
             replyError(res, "Private same-origin connection required", 403);
             return http::Server::HandlerResponse::Handled;
         }
-        if (!hostLocal && r.get_header_value("X-Forwarded-Proto") == "http") {
+        // Tailscale writes "https" here only for an encrypted connection, so without it the caller
+        // came to port 80. Only the plain name is served on both 80 and 443.
+        if (!hostLocal && host.find(':') == std::string::npos && r.get_header_value("X-Forwarded-Proto") != "https") {
             if (r.method != "GET" && r.method != "HEAD") {
                 replyError(res, "Private same-origin connection required", 403);
             } else {

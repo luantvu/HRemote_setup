@@ -12,7 +12,7 @@ fn ring() -> Arc<rustls::crypto::CryptoProvider> {
     Arc::new(rustls::crypto::ring::default_provider())
 }
 
-const TWO: &str = r#"{"BackendState":"Running","Self":{"DNSName":"pc.tail1.ts.net.","UserID":7,"TailscaleIPs":["100.64.0.1"]},
+pub const TWO: &str = r#"{"BackendState":"Running","Self":{"DNSName":"pc.tail1.ts.net.","UserID":7,"TailscaleIPs":["100.64.0.1"]},
 "User":{"7":{"LoginName":"a@example.com"},"8":{"LoginName":"b@example.com"}},
 "Peer":{"x":{"DNSName":"laptop.tail1.ts.net.","OS":"windows","UserID":7,"TailscaleIPs":["100.64.0.2"],"Online":true},
 "y":{"DNSName":"theirs.tail1.ts.net.","OS":"windows","UserID":8,"TailscaleIPs":["100.64.0.3"],"Online":true},

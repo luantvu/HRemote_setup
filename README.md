@@ -4,7 +4,7 @@
 
 ## HRemote 4
 
-**[Tải HRemote 4.2.1](https://github.com/luantvu/HRemote_setup/raw/main/v4/HRemote4-4.2.1-setup.exe)** · [Có gì mới](CHANGELOG.md) · [Mã nguồn](v4/source)
+**[Tải HRemote 4.3.0](https://github.com/luantvu/HRemote_setup/raw/main/v4/HRemote4-4.3.0-setup.exe)** · [Có gì mới](CHANGELOG.md) · [Mã nguồn](v4/source)
 
 1. Cần Windows 10 trở lên và [Tailscale](https://tailscale.com/download) đã đăng nhập trên cả hai thiết bị.
 2. Chạy tệp cài đặt. Nếu Windows báo chưa rõ nhà phát hành, bấm Thông tin thêm rồi Vẫn chạy.

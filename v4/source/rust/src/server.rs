@@ -208,10 +208,15 @@ impl Server {
         if let Some(key) = &self.core_key {
             if self.from_core(r, w, key) {
                 w.set("Cache-Control", "no-store");
-                self.route(r, w, false);
+                self.route(r, w, false, true);
             }
             return;
         }
+        self.outside(r, w);
+    }
+
+    /// Yêu cầu đi thẳng từ Tailscale tới, không qua nhân HRemote 4.
+    pub fn outside(self: &Arc<Self>, r: &mut Req, w: &mut Resp) {
         let known = !r.header("Tailscale-User-Login").is_empty();
         let https = r.header("X-Forwarded-Proto") == "https";
         let local = is_local(r);
@@ -243,10 +248,11 @@ impl Server {
             "default-src 'self'; img-src 'self' blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'",
         );
         let _work = self.work.measure(r);
-        self.route(r, w, local);
+        self.route(r, w, local, false);
     }
 
-    fn route(self: &Arc<Self>, r: &mut Req, w: &mut Resp, local: bool) {
+    /// trusted: nhân HRemote 4 đã kiểm tra người gọi, không cần thiết bị đã ghép.
+    fn route(self: &Arc<Self>, r: &mut Req, w: &mut Resp, local: bool, trusted: bool) {
         type Do = fn(&Arc<Server>, &mut Req, &mut Resp);
         enum Who {
             Any,
@@ -325,7 +331,7 @@ impl Server {
             return w.error(405, "Method Not Allowed");
         };
         match who {
-            Paired if self.core_key.is_none() && !self.devices.valid(device_key(r)) => w.error(401, "Thiết bị chưa được ghép"),
+            Paired if !trusted && !self.devices.valid(device_key(r)) => w.error(401, "Thiết bị chưa được ghép"),
             Local if !local => w.error(403, "Chỉ làm được trên máy đích"),
             _ => f(self, r, w),
         }

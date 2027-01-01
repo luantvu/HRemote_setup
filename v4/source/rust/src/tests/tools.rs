@@ -90,3 +90,45 @@ fn input_and_shared_photos() {
     assert_eq!(x.call("POST", "/api/share/photos?t=1234", "x", &k).code, 403);
     assert_eq!(x.call("POST", &format!("/api/share/photos?t={t}"), "ảnh", &k).code, 200, "mã đúng thì được nhận");
 }
+
+#[test]
+fn door_for_other_pcs() {
+    let x = start_with(Pc::new(64, 64), |s| {
+        s.core_key = Some("khong-co-khoa".into());
+        s.tail.run = Box::new(|_, _| (link::TWO.into(), Ok(())));
+    });
+    x.s.settings.change(|o| o.code_only = true).unwrap();
+    let ctx = Ctx::new();
+    assert_eq!(x.connect("100.64.0.3", "b@example.com").enter(&ctx, "").unwrap_err().kind, Kind::NeedCode, "tài khoản khác");
+    let mine = x.connect("100.64.0.2", "a@example.com");
+    let img = Mutex::new(Frame::default());
+    assert_eq!(mine.frame(&ctx, &img, 0, 0, false).unwrap_err().kind, Kind::Unpaired);
+    mine.enter(&ctx, "").unwrap();
+    mine.frame(&ctx, &img, 0, 0, false).unwrap();
+    assert_eq!(img.lock().w, 64);
+    mine.start_files(&ctx, 10).unwrap();
+    for path in ["/", "/api/update", "/api/quit", "/api/shortcuts", "/scan/"] {
+        assert_eq!(mine.send(&ctx, "GET", path, "", crate::net::Body::None).unwrap().status, 404, "{path}");
+    }
+    // Chương trình trên chính máy này không đi cửa này được.
+    assert_eq!(x.call("GET", "/api/info", "", &local()).code, 403);
+}
+
+#[test]
+fn door_opens_once() {
+    let calls = Arc::new(Mutex::new(vec![]));
+    let door = |web: &str| {
+        let (web, c) = (web.to_string(), calls.clone());
+        c.lock().clear();
+        let mut t = crate::tailscale::Tailscale::new(1);
+        t.run = Box::new(move |_, a| {
+            c.lock().push(a.join(" "));
+            (web.clone(), Ok(()))
+        });
+        t.open_door(7545, 17592).is_ok()
+    };
+    assert!(door(r#"{"Web":{"pc.ts.net:443":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:8787"}}}}}"#));
+    assert_eq!(*calls.lock(), ["serve status --json", "serve --bg --https=7545 http://127.0.0.1:17592"]);
+    assert!(door(r#"{"Web":{"pc.ts.net:7545":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:17592"}}}}}"#) && calls.lock().len() == 1);
+    assert!(!door(r#"{"Web":{"pc.ts.net:7545":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:3000"}}}}}"#) && calls.lock().len() == 1);
+}

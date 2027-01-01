@@ -398,12 +398,20 @@ LRESULT CALLBACK messages(HWND window, UINT msg, WPARAM w, LPARAM l) {
         if (!updateLabel.empty()) {
             AppendMenuW(menu, MF_STRING, 3, updateLabel.c_str());
         }
+        const HWND toolsWindow = FindWindowW(L"HRemote4Tools", nullptr);
+        if (toolsWindow) AppendMenuW(menu, MF_STRING, 4, L"M\u00e1y c\u1ee7a t\u00f4i, tr\u00ecnh chi\u1ebfu, m\u1edf kh\u00f3a");
         AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
         AppendMenuW(menu, MF_STRING, 2, tv::i18n::tr(lang, tv::i18n::Key::TrayQuit).c_str());
         POINT pt{}; GetCursorPos(&pt); SetForegroundWindow(window);
         auto choice = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, pt.x, pt.y, 0, window, nullptr);
         DestroyMenu(menu);
         if (choice == 1) panel();
+        if (choice == 4) {
+            DWORD pid = 0;
+            GetWindowThreadProcessId(toolsWindow, &pid);
+            AllowSetForegroundWindow(pid);
+            PostMessageW(toolsWindow, WM_APP + 2, 0, 0); // WM_SHOW in rust/src/sys/win/panel.rs
+        }
         if (choice == 3) {
             const bool inFlight = cachedUpdate.state == "downloading" ||
                                   cachedUpdate.state == "verifying" ||

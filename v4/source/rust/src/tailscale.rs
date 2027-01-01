@@ -26,7 +26,7 @@ pub const TAIL_DOWN: &str = "Tailscale chưa kết nối. Mở Tailscale và đ�
 
 type Run = dyn Fn(&Ctx, &[&str]) -> (String, Res<()>) + Send + Sync;
 type Probe = dyn Fn(&Ctx, &str, &str) -> Res<()> + Send + Sync;
-type Version = dyn Fn(&Ctx, &Machine) -> Res<String> + Send + Sync;
+type Version = dyn Fn(&Ctx, &Machine) -> Res<(String, bool)> + Send + Sync; // và có vào bằng cửa riêng không
 
 pub struct Tailscale {
     port: u16,
@@ -66,6 +66,24 @@ pub struct TailPeer {
     pub user_id: i64,
     #[serde(rename = "Online")]
     pub online: bool,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "PascalCase")]
+struct Serve {
+    web: BTreeMap<String, Web>,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "PascalCase")]
+struct Web {
+    handlers: BTreeMap<String, Proxy>,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "PascalCase")]
+struct Proxy {
+    proxy: String,
 }
 
 /// Chạy một lệnh, gom cả hai luồng ra, giết khi hết giờ.
@@ -158,21 +176,6 @@ impl Tailscale {
 
     /// Địa chỉ của máy và cổng nào đã chuyển tiếp tới HRemote.
     pub fn check(&self) -> TailState {
-        #[derive(Default, Deserialize)]
-        #[serde(default, rename_all = "PascalCase")]
-        struct Serve {
-            web: BTreeMap<String, Web>,
-        }
-        #[derive(Default, Deserialize)]
-        #[serde(default, rename_all = "PascalCase")]
-        struct Web {
-            handlers: BTreeMap<String, Proxy>,
-        }
-        #[derive(Default, Deserialize)]
-        #[serde(default, rename_all = "PascalCase")]
-        struct Proxy {
-            proxy: String,
-        }
         let ctx = Ctx::new().with_timeout(secs(8));
         let s: TailStatus = match self.json(&ctx, &["status", "--json"]) {
             Err(e) if e.kind == Kind::NotFound => return tail_state("Không tìm thấy Tailscale. Cài Tailscale rồi mở lại HRemote."),
@@ -259,6 +262,21 @@ impl Tailscale {
         }
         self.serve_plain();
         Ok(None)
+    }
+
+    /// Mở cổng HTTPS port trong mạng riêng, chuyển tới cổng to trên máy này. Cổng đã có chủ
+    /// khác thì để yên.
+    pub fn open_door(&self, port: u16, to: u16) -> Res<()> {
+        let ctx = Ctx::new().with_timeout(secs(20));
+        let c = self.json::<Serve>(&ctx, &["serve", "status", "--json"])?;
+        let ours = format!("http://127.0.0.1:{to}");
+        match c.web.iter().find(|(host, _)| host.ends_with(&format!(":{port}"))) {
+            Some((_, web)) if web.handlers.get("/").is_some_and(|h| h.proxy == ours) => return Ok(()),
+            Some(_) => return Err(err("một dịch vụ khác đang dùng cổng này")),
+            None => {}
+        }
+        let (out, e) = (self.run)(&ctx, &["serve", "--bg", &format!("--https={port}"), &ours]);
+        e.map_err(|e| err(format!("{out} {e}").trim()))
     }
 
     /// Mở thêm cổng 80 trong mạng riêng. Safari gõ thiếu "https://" sẽ vào cổng này; nếu

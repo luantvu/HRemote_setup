@@ -6,6 +6,7 @@
 //! 127.0.0.1 và chỉ nhận lệnh có mã suy ra từ khóa của nhân, là khóa chỉ tài khoản Windows
 //! này đọc được. Nhân đã kiểm tra người gọi trước khi chuyển lệnh sang.
 
+use crate::account::Options;
 use crate::apps::APP_LINGER;
 use crate::auth::{hash, same};
 use crate::base::*;
@@ -55,7 +56,41 @@ fn known(path: &str) -> bool {
         )
 }
 
+/// Cửa dành cho cửa sổ điều khiển trên máy Windows khác: cổng của Tailscale và cổng tại chỗ
+/// nó chuyển tới. Đi riêng vì cửa sổ đó dùng bộ lệnh và cách ghép máy của HRemote từ trước
+/// bản 4; người gọi được kiểm tra ở Server::outside.
+pub const DOOR_PORT: u16 = 7545;
+const DOOR_LOCAL: u16 = 17592;
+
+fn through_door(path: &str) -> bool {
+    matches!(
+        path,
+        "/api/info"
+            | "/api/join"
+            | "/api/pair"
+            | "/api/screen"
+            | "/api/input"
+            | "/api/leave"
+            | "/api/display"
+            | "/api/unlock"
+            | "/api/clipboard"
+            | "/api/files"
+            | "/api/files/start"
+    )
+}
+
 impl Server {
+    pub fn at_door(self: &Arc<Self>, r: &mut Req, w: &mut Resp) {
+        // Chỉ nhận yêu cầu có danh tính do Tailscale ghi; chương trình trên máy này không dùng cửa này.
+        if r.header("Tailscale-User-Login").is_empty() || r.header("X-Forwarded-Proto") != "https" {
+            return w.error(403, "Không được phép");
+        }
+        if !through_door(&r.path) {
+            return w.error(404, "404 page not found");
+        }
+        self.outside(r, w);
+    }
+
     /// Đọc lại khóa ở mỗi lệnh vì nhân tạo khóa mới mỗi lần khởi động.
     pub fn from_core(&self, r: &Req, w: &mut Resp, key_file: &Path) -> bool {
         let key = std::fs::read_to_string(key_file).unwrap_or_default();
@@ -174,7 +209,7 @@ impl Server {
 
 /// Lần đầu chạy bản 4: lấy nơi lưu bản quét, khóa giọng nói và phím tắt đã đặt ở HRemote cũ.
 fn bring_settings(old: &Path, new: &Path) {
-    for (mark, names) in [("settings-brought", &["scan.json", "voice.json", "shortcuts.json"][..]), ("settings-brought-2", &["settings.json"][..])] {
+    for (mark, names) in [("settings-brought", &["scan.json", "voice.json", "shortcuts.json"][..]), ("settings-brought-2", &["settings.json", "present.json"][..])] {
         let mark = new.join(mark);
         if mark.exists() {
             continue;
@@ -217,6 +252,35 @@ pub fn run_tools(key_file: PathBuf, port: u16, photos: &Path, data: &Path, old: 
         me.ctl.release_idle(secs(5)); // mất kết nối khi đang giữ phím hay nút chuột
     });
     let quit = s.quit.clone();
+    let (p, crashed) = (s.present.clone(), s.crash.is_some());
+    go("trình chiếu", move || p.recall(crashed));
+    let me = s.clone();
+    go("giữ máy thức", move || sys::stay_awake(&|| Options { served: true, ..me.settings.get() }));
+    sys::fine_timer();
+    {
+        let show = sys::start_panel(&s, false);
+        let mut h = s.hooks.lock();
+        h.show = show;
+        h.watched = Arc::new(sys::yield_views);
+    }
+    let me = s.clone();
+    let door = TcpListener::bind(("127.0.0.1", DOOR_LOCAL))
+        .map(|ln| Service::start(ln, Arc::new(move |r, w| me.at_door(r, w)), |e| log!("cửa cho máy khác dừng: {e}")))
+        .map_err(|e| log!("mở cửa cho máy khác: {e}"));
+    if door.is_ok() {
+        let me = s.clone();
+        go("cửa cho máy khác", move || {
+            let mut last = String::new();
+            loop {
+                let now = how(&me.tail.open_door(DOOR_PORT, DOOR_LOCAL));
+                if now != last {
+                    log!("cửa cho máy khác ở cổng {DOOR_PORT}: {now}");
+                    last = now;
+                }
+                std::thread::sleep(secs(60));
+            }
+        });
+    }
     let ward = sys::open_ward(parent)?;
     go("theo dõi tiến trình chính", move || {
         let _ = ward.done.recv();
@@ -231,5 +295,9 @@ pub fn run_tools(key_file: PathBuf, port: u16, photos: &Path, data: &Path, old: 
     log!("thoát theo HRemote 4");
     s.apps.close();
     srv.stop();
+    if let Ok(d) = door {
+        d.stop();
+    }
+    s.present.stop(); // trả lại chế độ màn hình
     Ok(())
 }

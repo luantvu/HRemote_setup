@@ -43,7 +43,8 @@ export function openLink({ touch, full, quality, onState, onRefused, onUpdate })
   const video = document.getElementById('screen'), connection = document.getElementById('connection');
   let host = null, display = null, resume = null, updating = false, version = '', tries = 0;
   let busy = null, stale = true, size = null, away = 0, turn = 0, posting = null;
-  let failed = false, atLock = null;
+  let failed = false, atLock = null, direct = null, directUntil = 0;
+  const sent = []; // vài loạt thao tác vừa gửi, để gửi lại đường khác nếu bị từ chối
 
   const overlay = {
     get hostUpdating() { return updating; },
@@ -235,6 +236,13 @@ export function openLink({ touch, full, quality, onState, onRefused, onUpdate })
   window.addEventListener('pagehide', () => { away = 1; ++turn; session.retireOnPageHide(); });
   window.addEventListener('pageshow', (e) => { if (e.persisted && away) { away = 0; start(); } });
 
+  const toCore = () => atLockScreen((e) => Boolean(session.current?.sendInput?.(e)));
+  // Vị trí trong khung đang xem (cửa sổ ứng dụng) đổi thành vị trí trên cả màn hình.
+  function whole({ area, events }) {
+    const at = (area || '').split(',').map(Number), s = link.screen;
+    if (at.length !== 4 || !s || !at.every(Number.isFinite)) return events;
+    return events.map((e) => (Number.isFinite(e.x) ? { ...e, x: (at[0] + e.x * at[2] - s[0]) / s[2], y: (at[1] + e.y * at[3] - s[1]) / s[3] } : e));
+  }
   const link = {
     stay: () => 1000, // ms trang được che đi mà vẫn giữ kết nối
     start,
@@ -247,15 +255,18 @@ export function openLink({ touch, full, quality, onState, onRefused, onUpdate })
     /** Đang ở màn hình khóa: thao tác đi thẳng vào nhân, vì phần công cụ không với tới màn hình đó. */
     lockScreen(on) {
       atLock?.release();
-      atLock = on ? atLockScreen((e) => Boolean(session.current?.sendInput?.(e))) : null;
+      atLock = on ? toCore() : null;
     },
     /** Người dùng chạm vào lời mời khi trình duyệt không cho tự phát hình. */
     tap() { const go = resume; resume = null; if (go) { onState('load'); go(); } else start(); },
     /** Gửi một loạt thao tác, đúng thứ tự. Kênh đang nối lại, hoặc đoạn chữ quá dài, thì đi đường thường. */
     send(body) {
       if (atLock) return atLock(body.events) ? Promise.resolve() : Promise.reject(new Error('Thao tác chưa tới máy đích. Hãy thử lại.'));
+      const now = performance.now();
+      if (now < directUntil) { if (direct(whole(body))) return Promise.resolve(); directUntil = 0; }
+      while (sent.length && now - sent[0].at > 1500) sent.shift();
       const text = JSON.stringify(body), short = text.length < LONGEST / 3 || new TextEncoder().encode(text).length < LONGEST;
-      if (short && !posting && session.current?.sendRaw('hr:' + text)) return Promise.resolve();
+      if (short && !posting && session.current?.sendRaw('hr:' + text)) { sent.push({ at: now, body }); return Promise.resolve(); }
       const mine = (posting || Promise.resolve()).catch(() => {}).then(async () => {
         const r = await fetch('/api/input', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: text, signal: AbortSignal.timeout(10000) })
           .catch(() => { throw new Error('Thao tác chưa tới máy đích. Hãy thử lại.'); });
@@ -264,6 +275,19 @@ export function openLink({ touch, full, quality, onState, onRefused, onUpdate })
       posting = mine;
       mine.catch(() => {}).then(() => { if (posting === mine) posting = null; });
       return mine;
+    },
+    /** Phần công cụ không chạy nên thao tác vừa gửi chưa tới nơi: gửi lại qua nhân. Bị chặn vì cửa
+        sổ quyền quản trị thì không gửi lại: có cho bấm vào đó từ xa hay không là do người dùng chọn. */
+    retry(why) {
+      if (!/^Phần công cụ/.test(why)) return false;
+      if (performance.now() < directUntil) return true;
+      const again = sent.splice(0);
+      direct = toCore();
+      directUntil = performance.now() + 5000;
+      // Chỉ gửi lại từ lần chạm gần nhất; những lần trước có thể đã tới nơi.
+      const from = again.findLastIndex(({ body }) => body.events.some((e) => e.t === 'down' || e.t === 'press' || e.t === 'text' || e.t === 'keydown'));
+      for (const { body } of again.slice(Math.max(0, from))) direct(whole(body));
+      return true;
     },
     /** Đổi độ nét của luồng đang chạy. */
     async tune() {

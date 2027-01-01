@@ -47,6 +47,27 @@ try {
         $c = ((Call '/api/view?cursor=1').Content | ConvertFrom-Json).cursor
         if ([Math]::Abs($c[0] - 0.5) -gt 0.01 -or [Math]::Abs($c[1] - 0.5) -gt 0.01) { throw "con trỏ không tới giữa màn hình: $c" }
     }
+    # Cửa sổ Máy của tôi, Trình chiếu, Mở khóa: mở được, chụp từng trang để xem.
+    Add-Type 'using System; using System.Runtime.InteropServices; public static class W { [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string c, IntPtr t); [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr w, uint m, IntPtr a, IntPtr b); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr w); [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr w, int id); }'
+    Wait-For 'có cửa sổ Trình chiếu' 15 { [W]::FindWindow('HRemote4Tools', [IntPtr]::Zero) -ne [IntPtr]::Zero } | Out-Null
+    $w = [W]::FindWindow('HRemote4Tools', [IntPtr]::Zero)
+    [W]::PostMessage($w, 0x8002, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+    Wait-For 'cửa sổ Trình chiếu hiện ra' 10 { [W]::IsWindowVisible($w) } | Out-Null
+    function Snap($name) {
+        Start-Sleep -Milliseconds 1500
+        Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+        $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $p = New-Object Drawing.Bitmap $b.Width, $b.Height
+        $g = [Drawing.Graphics]::FromImage($p); $g.CopyFromScreen(0, 0, 0, 0, $p.Size)
+        New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\shots" | Out-Null; $p.Save("$env:RUNNER_TEMP\shots\$name.png")
+    }
+    $presentTab = 124; $settingsTab = 123; $presentOn = 143
+    Snap 'may-cua-toi'
+    [W]::PostMessage($w, 0x111, [IntPtr]$presentTab, [IntPtr]::Zero) | Out-Null
+    [W]::PostMessage($w, 0x111, [IntPtr]$presentOn, [IntPtr]::Zero) | Out-Null; Snap 'trinh-chieu'
+    [W]::PostMessage($w, 0x111, [IntPtr]$settingsTab, [IntPtr]::Zero) | Out-Null; Snap 'cai-dat'
+    [W]::PostMessage($w, 0x111, [IntPtr]$presentOn, [IntPtr]::Zero) | Out-Null
+    [W]::PostMessage($w, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+
     try { Invoke-WebRequest 'http://127.0.0.1:17591/api/tools' -TimeoutSec 5 -UseBasicParsing | Out-Null; $open = $true } catch { $open = $false }
     if ($open) { throw 'phần phụ nhận lệnh không có mã' }
 

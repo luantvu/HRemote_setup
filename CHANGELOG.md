@@ -1,3 +1,12 @@
+## 4.3.0
+
+- Biểu tượng HRemote 4 ở khay có mục Máy của tôi, trình chiếu, mở khóa: cửa sổ của HRemote 3 nay chạy trong HRemote 4, gồm phân hệ trình chiếu, cài phần Mở khóa và điều khiển một máy Windows khác cùng tài khoản Tailscale.
+- Thiết lập trình chiếu đã có từ bản trước được mang sang.
+- Phần công cụ trên máy đích vừa bị tắt thì vẫn bấm và gõ được, chỉ tạm thời không gõ dấu. Bản chạy như dịch vụ tự mở lại phần đó.
+- Mở địa chỉ gốc bằng http thì được chuyển sang https.
+- Cửa sổ chạy bằng quyền quản trị, ví dụ Task Manager, vẫn không bấm được từ iPhone và iPad.
+- Chưa thử với máy chiếu thật và với hai máy Windows thật.
+
 ## 4.2.1
 
 - Mở khóa Windows từ xa: máy đích tự gõ mật khẩu đã lưu khi bạn bắt đầu điều khiển, hoặc bấm nút Mở khóa máy đích. Cần phần Mở khóa đã cài trước đó.

@@ -50,6 +50,7 @@ const json = (o, code = 200) => ({ status: code, contentType: 'application/json'
 async function answer(route) {
   const r = route.request(), u = new URL(r.url()), p = u.pathname, body = r.postData() || '';
   const give = (o) => route.fulfill(o).catch(() => {});
+  if (p === '/api/view' && pc.dead) return give(json({ error: 'Phần công cụ trên máy đích chưa chạy.' }, 503));
   if (p === '/api/view') {
     for (const end = Date.now() + 2000; ;) {
       const v = view(u.searchParams), tag = JSON.stringify(v).split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7).toString(16);
@@ -371,6 +372,23 @@ try {
       await until('nút chuột tới nhân', () => page.evaluate(() => window.native.includes(2) && window.native.includes(3)));
       await shot('13-go-o-man-khoa');
       pc.locked = false; await until('hết khóa', async () => !/đang khóa/.test(await page.locator('#msg').textContent())); pc.unlock = false;
+    });
+    await step('Phần công cụ từ chối hoặc không chạy thì bấm qua nhân', async () => {
+      pc.unlock = true; await page.reload(); await live();
+      await page.evaluate(() => { window.native = []; });
+      pc.refuse = 'Task Manager đang chạy bằng quyền quản trị nên Windows chặn thao tác từ xa vào nó.';
+      await page.locator('#stage').tap();
+      await until('báo cửa sổ quản trị', async () => /quyền quản trị/.test(await page.locator('#msg').textContent()));
+      if (await page.evaluate(() => window.native.length)) throw new Error('đã bấm vào cửa sổ quản trị');
+      pc.refuse = 'Phần công cụ trên máy đích chưa chạy.';
+      await page.locator('#stage').tap();
+      await until('gửi lại qua nhân', () => page.evaluate(() => window.native.includes(2) && window.native.includes(3)));
+      pc.refuse = ''; pc.unlock = false; await page.reload(); await live();
+      await page.evaluate(() => { window.native = []; }); pc.dead = true;
+      await until('báo phần công cụ', async () => /Phần công cụ/.test(await page.locator('#msg').textContent()));
+      await page.locator('#stage').tap();
+      await until('vẫn bấm được', () => page.evaluate(() => window.native.includes(2)));
+      pc.dead = false; await until('trở lại', async () => !/Phần công cụ/.test(await page.locator('#msg').textContent()));
     });
     await step('Báo bản mới', async () => {
       pc.update = { current: '4.2.0', state: 'available', available: '4.3.0' };

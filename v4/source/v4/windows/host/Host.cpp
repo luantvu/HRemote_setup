@@ -6,6 +6,7 @@
 #include "Firewall.h"
 #include "Service.h"
 #include "SettingsStore.h"
+#include "Tools.h"
 #include "VirtualDisplay.h"
 #include "WinFs.h"
 #include <algorithm>
@@ -569,6 +570,7 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
                     ? (ES_CONTINUOUS | ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED)
                     : ES_CONTINUOUS);
             }
+            if (!test && hasSessions && ticks % 15 == 0 && settings::isRunningAsSystem()) tools::reviveTray();
             if (!test && directBindPending.load(std::memory_order_acquire) && ticks % 10 == 0) {
                 std::lock_guard dlock(directServerMutex);
                 DirectConfig retryCfg;

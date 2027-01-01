@@ -19,9 +19,18 @@ pub struct Machine {
     pub online: bool,
     pub version: String,    // phiên bản HRemote đang chạy ở đó; rỗng là không thấy
     pub err: Option<Error>, // vì sao không thấy
+    pub door: bool,         // chạy HRemote 4: vào bằng cửa riêng, xem tools.rs
 }
 
 impl Machine {
+    pub fn base(&self) -> String {
+        if self.door {
+            format!("https://{}:{}", self.host, crate::tools::DOOR_PORT)
+        } else {
+            format!("https://{}", self.host)
+        }
+    }
+
     pub fn status(&self) -> &'static str {
         if !self.online {
             "Đang tắt hoặc mất mạng"
@@ -88,7 +97,7 @@ impl Tailscale {
         std::thread::scope(|sc| {
             for m in list.iter_mut().filter(|m| m.online) {
                 sc.spawn(|| match (self.version)(ctx, m) {
-                    Ok(v) => m.version = v,
+                    Ok((v, door)) => (m.version, m.door) = (v, door),
                     Err(e) => m.err = Some(e),
                 });
             }
@@ -105,16 +114,31 @@ pub struct Info {
     pub version: String,
 }
 
-pub fn peer_version(ctx: &Ctx, m: &Machine) -> Res<String> {
-    let ctx = ctx.with_timeout(secs(6));
-    let mut r = Client::to(&m.ip).get(&ctx, &format!("https://{}/api/info", m.host))?;
-    if r.status == 403 {
-        return Err(no_name());
-    }
-    match r.json::<Info>(4096) {
-        Ok(v) if v.app == "hremote" => Ok(v.version),
-        _ => Err(no_hremote()),
-    }
+/// Phiên bản HRemote ở máy kia, và có phải vào bằng cửa riêng của HRemote 4 không. Hỏi hai cửa
+/// cùng lúc, vì cổng bị tường lửa chặn thì phải chờ hết giờ mới biết.
+pub fn peer_version(ctx: &Ctx, m: &Machine) -> Res<(String, bool)> {
+    let ask = |door: bool| -> Res<String> {
+        let ctx = ctx.with_timeout(secs(6));
+        let at = Machine { door, ..m.clone() };
+        let mut r = Client::to(&m.ip).get(&ctx, &format!("{}/api/info", at.base()))?;
+        if r.status == 403 {
+            return Err(no_name());
+        }
+        match r.json::<Info>(4096) {
+            Ok(v) if v.app == "hremote" => Ok(v.version),
+            _ => Err(no_hremote()),
+        }
+    };
+    std::thread::scope(|sc| {
+        let new = sc.spawn(|| ask(true));
+        match ask(false) {
+            Ok(v) => Ok((v, false)),
+            Err(e) => match new.join() {
+                Ok(Ok(v)) => Ok((v, true)),
+                _ => Err(e),
+            },
+        }
+    })
 }
 
 impl Server {
@@ -138,7 +162,8 @@ impl Server {
             name: String,
         }
         let Some(i) = r.json::<In>(w) else { return };
-        let node = if self.settings.get().code_only { None } else { self.same_account(r) };
+        // Nhân HRemote 4 đã cho mọi máy cùng tài khoản vào, và không có chỗ nhập mã ghép.
+        let node = if self.settings.get().code_only && self.core_key.is_none() { None } else { self.same_account(r) };
         let Some(node) = node else { return w.error(403, "Cần nhập mã ghép") };
         match Devices::join(&self.devices, &node, &i.name) {
             Err(e) if e.kind == Kind::Removed => w.error(403, &e.text),

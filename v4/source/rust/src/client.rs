@@ -130,7 +130,7 @@ impl Link {
             keys,
             http: Client::to(&m.ip),
             id: Mutex::new(random_hex(8)),
-            base: format!("https://{}", m.host),
+            base: m.base(),
             m: Mutex::default(),
             wake: Signal::default(),
         }

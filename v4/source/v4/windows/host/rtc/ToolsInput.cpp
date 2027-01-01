@@ -94,6 +94,19 @@ void InputLink::configure(int port, std::string header, std::string token) {
     t.token = std::move(token);
 }
 
+bool InputLink::reachable() {
+    int port;
+    {
+        auto& t = target();
+        std::lock_guard lock(t.mutex);
+        port = t.port;
+    }
+    const SOCKET s = port ? dial(port) : INVALID_SOCKET;
+    if (s == INVALID_SOCKET) return false;
+    closesocket(s);
+    return true;
+}
+
 void InputLink::push(std::string body) {
     std::lock_guard lock(mutex_);
     if (stopped_ || queue_.size() >= kMaxQueued) return;

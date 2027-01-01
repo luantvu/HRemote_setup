@@ -70,6 +70,10 @@ const PAGE_MACHINES: i32 = 0;
 const PAGE_THIS: i32 = 1;
 const PAGE_SETTINGS: i32 = 2;
 pub const PAGE_PRESENT: i32 = 3;
+const NO_PAGE: i32 = 99; // ô có sẵn nhưng không hiện, khi chạy làm phần phụ của HRemote 4
+
+/// Lớp cửa sổ khi chạy trong HRemote 4; nhân tìm cửa sổ theo tên này rồi gửi WM_SHOW.
+const CORE_CLASS: &str = "HRemote4Tools";
 
 /// Kết quả hỏi danh sách máy gần nhất.
 #[derive(Clone, Copy, PartialEq, Default)]
@@ -213,6 +217,11 @@ impl Panel {
     pub fn px(&self, n: i32) -> i32 {
         self.k.px(n)
     }
+    /// Đang là phần phụ của HRemote 4: nhân lo địa chỉ, ghép máy và cập nhật, nên cửa sổ không
+    /// có trang Ghép thiết bị.
+    fn core(&self) -> bool {
+        self.s.core_key.is_some()
+    }
     pub fn ctl(&self, id: i32) -> Wnd {
         self.ui.with(|u| u.control(id))
     }
@@ -246,7 +255,8 @@ impl Panel {
 
     /// Hỏi trạng thái Tailscale và registry ở luồng riêng.
     fn poll(&self) {
-        let (t, a, l) = (self.s.tail.state(), self.s.autostart(), self.s.desk.lock_state());
+        let (t, a) = if self.core() { Default::default() } else { (self.s.tail.state(), self.s.autostart()) };
+        let l = self.s.desk.lock_state();
         let ask = {
             let mut m = self.m.lock();
             m.lock = l;
@@ -390,7 +400,23 @@ impl Panel {
         self.m.lock().asked = Some(long_ago()); // hỏi lại ngay ở lần kiểm tra kế tiếp
     }
 
+    fn refresh_core(&self) {
+        let on = self.s.present.active();
+        self.set(id::STATUS, if on { "Đang trình chiếu" } else { "Chạy cùng HRemote 4" });
+        if self.ui.with(|u| std::mem::replace(&mut u.dot, if on { BAD } else { ACCENT })) == 0 {
+            self.refresh_all();
+        }
+        let message = self.m.lock().message.clone();
+        self.set(id::HINT, &message);
+        self.refresh_machines();
+        self.refresh_lock();
+        self.refresh_present();
+    }
+
     pub fn refresh(&self) {
+        if self.core() {
+            return self.refresh_core();
+        }
         let (tail, auto, busy) = {
             let m = self.m.lock();
             (m.tail.clone(), m.auto, m.busy)
@@ -527,6 +553,7 @@ impl Panel {
             self.redraw_one(id);
         };
         match id {
+            id::QUIT | id::UPDATE | id::CONNECT | id::CHECK if self.core() => {}
             id::CONNECT => self.back("bật kết nối", |p| p.connect()),
             id::CHECK => self.back("kiểm tra kết nối", |p| p.test()),
             id::AUTO => self.back("tự chạy", |p| {
@@ -673,13 +700,15 @@ impl Panel {
 
     fn create(self: &Arc<Self>, visible: bool) {
         let px = |n| self.px(n);
-        register("HRemotePanel", Some(panel_proc), ClassLook { icon: app_hicon(px(32)), back: brush(BACK), ..ARROW });
+        let class = if self.core() { CORE_CLASS } else { "HRemotePanel" };
+        register(class, Some(panel_proc), ClassLook { icon: app_hicon(px(32)), back: brush(BACK), ..ARROW });
         const STYLE: u32 = WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN;
         let mut r = RECT { right: px(PANEL_WIDTH), bottom: px(PANEL_HEIGHT), ..NO_RECT };
         unsafe { AdjustWindowRectEx(&mut r, STYLE, 0, 0) };
         let (w, h) = (r.right - r.left, r.bottom - r.top);
         let at = rect(((metric(0) - w) / 2).max(0), ((metric(1) - h) / 2).max(0), w, h);
-        let wnd = create(0, "HRemotePanel", &format!("HRemote {VERSION}"), STYLE, at, 0, 0);
+        let title = if self.core() { "HRemote 4: máy của tôi, trình chiếu, mở khóa".to_string() } else { format!("HRemote {VERSION}") };
+        let wnd = create(0, class, &title, STYLE, at, 0, 0);
         if wnd == 0 {
             return log!("tạo cửa sổ: {}", last());
         }
@@ -698,6 +727,9 @@ impl Panel {
         self.s.hooks.lock().ask_update = Arc::new(move || me.update());
         self.back("hỏi trạng thái lần đầu", |p| {
             p.poll();
+            if p.core() {
+                return;
+            }
             p.s.tail.serve_plain();
             if p.s.tail.state().serving {
                 p.test();
@@ -717,7 +749,8 @@ impl Panel {
     }
 
     fn controls(self: &Arc<Self>, wnd: Wnd) {
-        let k = self.k;
+        let (k, core) = (self.k, self.core());
+        let only_alone = |page| if core { NO_PAGE } else { page };
         let (normal, bold, small, big) = (k.normal, k.bold, k.small, k.big);
         let title = make_font(self.px(18), 600);
         // Trang và nền của các ô sắp tạo; trang -1 là luôn hiện.
@@ -761,9 +794,17 @@ impl Panel {
         };
 
         for (i, text) in (0..).zip(["Máy của tôi", "Ghép thiết bị", "Cài đặt", "Trình chiếu"]) {
-            button(id::TAB_ALL + i, text, 12, 65 + 44 * i, 192, 40);
+            let (page, row) = match (core, i) {
+                (false, _) => (-1, i),
+                (true, PAGE_THIS) => (NO_PAGE, i),
+                (true, _) => (-1, i.min(1).max(i - 1)),
+            };
+            place.set((page, false));
+            button(id::TAB_ALL + i, text, 12, 65 + 44 * row, 192, 40);
         }
+        place.set((-1, false));
         add(id::STATUS, "STATIC", "", 0, 42, 573, 168, 20, small);
+        place.set((only_alone(-1), false));
         note(&format!("Bản {VERSION}"), 28, 593, 180, 20, small);
 
         place.set((PAGE_MACHINES, false));
@@ -772,9 +813,9 @@ impl Panel {
         add(id::MACHINES, "LISTBOX", "", ROWS, PAGE_LEFT, MACHINE_TOP, PAGE_WIDE, ROW_TALL, normal);
         button(id::OPEN_TAIL, "Mở Tailscale", 493, MACHINE_TOP + 128, 130, 40);
 
-        place.set((PAGE_THIS, false));
+        place.set((only_alone(PAGE_THIS), false));
         heading("Ghép thiết bị");
-        place.set((PAGE_THIS, true));
+        place.set((only_alone(PAGE_THIS), true));
         add(id::QR, "STATIC", "", SS_BITMAP | SS_CENTERIMAGE, 256, 81, 178, 178, normal);
         add(id::QR_TEXT, "STATIC", "Mã QR hiện ở đây sau khi bật kết nối", SS_CENTER, 268, 148, 154, 44, small);
         note("1. Quét bằng camera, hoặc mở địa chỉ", 466, 87, 400, 20, small);
@@ -783,17 +824,19 @@ impl Panel {
         add(id::CODE, "STATIC", "", 0, 464, 157, 400, 46, big);
         button(id::CONNECT, "Bật kết nối", 466, 209, 140, 40);
         button(id::CHECK, "Kiểm tra kết nối", 618, 209, 140, 40);
-        place.set((PAGE_THIS, false));
+        place.set((only_alone(PAGE_THIS), false));
         note("Được điều khiển máy này", PAGE_LEFT, 293, PAGE_WIDE, 20, small);
         add(id::DEVICES, "LISTBOX", "", ROWS, PAGE_LEFT, DEVICE_TOP, PAGE_WIDE, DEVICE_H, normal);
 
         place.set((PAGE_SETTINGS, false));
         heading("Cài đặt");
-        note("Chạy và kết nối", PAGE_LEFT, 64, PAGE_WIDE, 20, small);
+        note(if core { "Nguồn điện" } else { "Chạy và kết nối" }, PAGE_LEFT, 64, PAGE_WIDE, 20, small);
+        button(id::AWAKE, "Giữ máy thức khi cắm điện", PAGE_LEFT, if core { 92 } else { 240 }, PAGE_WIDE, 52);
+        place.set((only_alone(PAGE_SETTINGS), false));
         button(id::AUTO, "Tự chạy cùng Windows", PAGE_LEFT, 92, PAGE_WIDE, 48);
         button(id::TRUST, "Máy của tôi vào không cần mã", PAGE_LEFT, 140, PAGE_WIDE, 52);
         button(id::AUTO_UPDATE, "Tự cập nhật bản mới", PAGE_LEFT, 192, PAGE_WIDE, 48);
-        button(id::AWAKE, "Giữ máy thức khi cắm điện", PAGE_LEFT, 240, PAGE_WIDE, 52);
+        place.set((PAGE_SETTINGS, false));
         note("Mở khóa máy này từ xa", PAGE_LEFT, LOCK_TOP - 28, PAGE_WIDE, 20, small);
         place.set((PAGE_SETTINGS, true));
         add(id::LOCK_NAME, "STATIC", "", 0, 256, LOCK_TOP + 13, 228, 21, bold);
@@ -807,6 +850,7 @@ impl Panel {
         place.set((PAGE_SETTINGS, false));
         button(id::AUTO_UNLOCK, "Tự mở khóa khi bắt đầu điều khiển", PAGE_LEFT, LOCK_TOP + 68, PAGE_WIDE, 48);
         button(id::RELOCK, "Khóa lại khi không ai dùng", PAGE_LEFT, LOCK_TOP + 116, PAGE_WIDE, 52);
+        place.set((only_alone(PAGE_SETTINGS), false));
         note(&format!("HRemote {VERSION}"), PAGE_LEFT, 527, 110, 20, small);
         button(id::UPDATE, "", 352, 517, 220, 40);
         button(id::QUIT, "Thoát hẳn", 742, 517, 134, 40);
@@ -886,9 +930,9 @@ impl Panel {
                 }
             }
             PAGE_SETTINGS => {
-                card(s, px(92), px(200));
+                card(s, px(92), px(if self.core() { 52 } else { 200 }));
                 card(s, px(LOCK_TOP), px(168));
-                for y in [92 + 48, 92 + 100, 92 + 148, LOCK_TOP + 68, LOCK_TOP + 116] {
+                for &y in &[92 + 48, 92 + 100, 92 + 148, LOCK_TOP + 68, LOCK_TOP + 116][if self.core() { 3 } else { 0 }..] {
                     s.round(px(PAGE_LEFT) + 1 - ox, px(y) - oy, px(PAGE_WIDE) - 2, 1, 0, EDGE);
                 }
                 if !u.is_away(id::SECRET) {

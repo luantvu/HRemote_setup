@@ -406,7 +406,7 @@ impl Rig {
                 r.headers.set("X-Forwarded-For", from.clone());
                 r.headers.set("X-Forwarded-Proto", "https");
                 sleep(far / 2);
-                me.handle(r, w);
+                if me.core_key.is_some() { me.at_door(r, w) } else { me.handle(r, w) }
                 sleep(far / 2);
             }),
             |_| (),
