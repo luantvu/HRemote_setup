@@ -1,0 +1,4 @@
+tailrtc/.deps/
+__pycache__/
+dist/
+*.exe

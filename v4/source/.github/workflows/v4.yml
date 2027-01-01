@@ -1,0 +1,96 @@
+name: HRemote 4
+# Dựng HRemote 4 (nhân TailRemote) và phần phụ viết bằng Rust, chạy kiểm thử rồi đóng gói.
+on:
+  push:
+    paths: ['v4/**', 'rust/**', 'scan/**', '.github/workflows/v4.yml']
+  workflow_dispatch:
+concurrency:
+  group: v4-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  tools:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            rust/target
+          key: rust-${{ hashFiles('rust/Cargo.lock') }}-${{ github.sha }}
+          restore-keys: rust-${{ hashFiles('rust/Cargo.lock') }}-
+      - name: Dựng phần phụ
+        working-directory: rust
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq gcc-mingw-w64-x86-64
+          rustup target add x86_64-pc-windows-gnu
+          cargo build --release --target x86_64-pc-windows-gnu --bin HRemote
+          cp target/x86_64-pc-windows-gnu/release/HRemote.exe ../HRemote4.Tools.exe
+      - uses: actions/upload-artifact@v4
+        with: { name: tools, path: HRemote4.Tools.exe, retention-days: 5 }
+  windows:
+    runs-on: windows-latest
+    needs: tools
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: v4
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: v4/tailrtc/.deps/mbedtls-min
+          key: mbedtls-${{ hashFiles('v4/tailrtc/scripts/build_mbedtls_min.ps1', 'v4/tailrtc/third_party/**') }}
+      - name: Dựng
+        id: build
+        run: |
+          $out = (& ./windows/build.ps1 -Cache "$env:RUNNER_TEMP\b" -UnitTests -HttpTests | Tee-Object "$env:RUNNER_TEMP\build.log" | Select-Object -Last 1)
+          if (-not (Test-Path "$out\HRemote4.exe")) { throw "không thấy HRemote4.exe trong $out" }
+          "out=$out" >> $env:GITHUB_OUTPUT
+      - name: Kiểm thử
+        run: |
+          python -m pip install -q --disable-pip-version-check -r windows/requirements-release.txt
+          ctest --test-dir (Split-Path '${{ steps.build.outputs.out }}') -C Release --output-on-failure -j 4
+          if ($LASTEXITCODE) { throw 'kiểm thử đơn vị hỏng' }
+      - name: Kiểm thử HTTP
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          python tests/windows/test_http_contract.py --host '${{ steps.build.outputs.out }}\hremote4-http-test.exe'
+          if ($LASTEXITCODE) { throw 'kiểm thử HTTP hỏng' }
+      - uses: actions/download-artifact@v4
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        with: { name: tools, path: '${{ steps.build.outputs.out }}' }
+      - name: Đóng gói
+        id: pack
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: ./windows/release.ps1 -Cache "$env:RUNNER_TEMP\b" -SkipBuild -OutputDir "$env:RUNNER_TEMP\dist"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.pack.outcome == 'success' }}
+        with:
+          name: HRemote4
+          path: ${{ runner.temp }}/dist/*
+          compression-level: 0
+  install:
+    permissions: { contents: write }
+    runs-on: windows-latest
+    needs: windows
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: HRemote4, path: dist }
+      - name: Cài thử
+        shell: pwsh
+        run: ./v4/tests/windows/install_check.ps1 -Setup (Get-ChildItem dist/*-setup.exe).FullName
+      # Bản nháp chỉ người có quyền vào kho này thấy. Bộ cài đã thử xong được lấy từ đây để đăng.
+      - name: Giữ bộ cài đã thử xong
+        shell: pwsh
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release delete v4-nhap --yes 2>$null
+          gh release create v4-nhap (Get-ChildItem dist -File).FullName --draft --target $env:GITHUB_SHA --title "HRemote 4, bản nháp" --notes $env:GITHUB_SHA
+          if ($LASTEXITCODE) { throw 'không lưu được bản nháp' }

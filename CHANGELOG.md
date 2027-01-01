@@ -1,3 +1,12 @@
+## 4.1.1
+
+- Bản mới dựng trên nhân của TailRemote: hình truyền thẳng qua WebRTC, nén bằng card đồ họa. Đo trên máy thật được 60 hình/giây.
+- Giữ điều khiển riêng một ứng dụng, gửi ảnh và tệp vào ứng dụng đang mở, quét giấy tờ, nhập bằng giọng nói, bàn phím Telex, phím tắt tự cài.
+- Tự tìm bản mới có chữ ký; tự chạy lại khi bị treo hoặc tắt ngang.
+- Chưa có Trình chiếu và nút Ảnh mở Phím tắt của iPhone; cần thì dùng tiếp HRemote 2.
+- Máy đang dùng HRemote 2 phải cài bản này bằng tay một lần.
+- Chưa thử trên iPhone, iPad thật và qua mạng di động.
+
 ## 2.47
 
 - Máy đích chụp màn hình qua card đồ họa và gửi ngay khi có hình mới, nên hình trên iPhone và iPad ra dày hơn khi cuộn hay xem nội dung chuyển động.

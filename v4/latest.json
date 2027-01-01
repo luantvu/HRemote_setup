@@ -1,0 +1,4 @@
+{
+ "manifest": "{\"version\": \"4.1.1\", \"notes\": \"Gửi tệp, kết nối lại nhanh ổn định hơn; tự chạy lại khi bị treo.\", \"platforms\": {\"windows-x64-setup\": {\"version\": \"4.1.1\", \"urls\": [\"https://raw.githubusercontent.com/luantvu/HRemote_setup/main/v4/HRemote4-4.1.1-setup.exe\"], \"sha256\": \"5c1448637e6e617343b37051c464f054b02b4069295333f35addfb29b3a8f5ca\"}}}",
+ "signature": "d16b3d9be4d68eb1d707c013697033c184221a797b97e1007d13c7511b8c64efb797c87ba48158d86b473c991f0e2ae1948720afe300974cb64423cd122f7e03"
+}
