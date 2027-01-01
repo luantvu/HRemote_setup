@@ -40,3 +40,53 @@ fn one_app() {
     x.pc.0.lock().area = Rect::default();
     assert_eq!(see()["gone"], true);
 }
+
+#[test]
+fn view_waits_for_change() {
+    let (x, k) = rig();
+    let see = |q: &str| serde_json::from_str::<serde_json::Value>(&x.call("GET", &format!("/api/view?{q}"), "", &k).text()).unwrap();
+    let v = see("mon=1&cursor=1&caret=1");
+    assert_eq!(v["screen"], serde_json::json!([300, -50, 300, 200]));
+    assert_eq!(v["area"], v["screen"]);
+    assert_eq!((&v["mon"], &v["monitors"]), (&1.into(), &2.into()));
+    assert!(v["cursor"][0].as_f64().unwrap() < 0.0, "con trỏ đang ở màn kia");
+    assert!(v["caret"].is_null());
+    assert!(see("").get("cursor").is_none());
+
+    let tag = see("")["tag"].as_str().unwrap().to_string();
+    let pc = x.pc.clone();
+    let from = Instant::now();
+    std::thread::spawn(move || {
+        std::thread::sleep(ms(300));
+        pc.0.lock().asleep = true;
+    });
+    assert_eq!(see(&format!("tag={tag}"))["locked"], true);
+    assert!(from.elapsed() > ms(250) && from.elapsed() < ms(1500), "trả lời ngay khi có thay đổi");
+}
+
+#[test]
+fn view_of_one_app() {
+    let (x, k) = rig();
+    x.pc.0.lock().area = rect(320, 10, 100, 80);
+    let see = || serde_json::from_str::<serde_json::Value>(&x.call("GET", "/api/view?app=7", "", &k).text()).unwrap();
+    let v = see();
+    assert_eq!((&v["app"], &v["mon"], &v["held"]), (&7.into(), &1.into(), &false.into()));
+    assert_eq!((&v["area"], &v["screen"]), (&serde_json::json!([320, 10, 100, 80]), &serde_json::json!([300, -50, 300, 200])));
+    x.pc.0.lock().area = Rect::default();
+    let v = see();
+    assert_eq!((&v["gone"], &v["mon"]), (&true.into(), &0.into()));
+}
+
+#[test]
+fn input_and_shared_photos() {
+    let (x, k) = rig();
+    let json = with(k.clone(), "Content-Type", "application/json");
+    let say = r#"{"mon":1,"area":"300,-50,300,200","events":[{"t":"move","x":0.5,"y":0.5},{"t":"down","b":0},{"t":"up","b":0}]}"#;
+    assert_eq!(x.call("POST", "/api/input", say, &json).code, 204);
+    assert!(x.pc.take().contains("450,50"), "toạ độ tính theo khung trang đang xem");
+    let t = "ab".repeat(16);
+    assert_eq!(x.call("POST", "/api/share", &format!(r#"{{"ticket":"{t}"}}"#), &json).code, 204);
+    assert!(x.call("GET", &format!("/api/share?t={t}"), "", &k).text().contains("wait"));
+    assert_eq!(x.call("POST", "/api/share/photos?t=1234", "x", &k).code, 403);
+    assert_eq!(x.call("POST", &format!("/api/share/photos?t={t}"), "ảnh", &k).code, 200, "mã đúng thì được nhận");
+}

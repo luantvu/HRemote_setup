@@ -509,7 +509,7 @@ def _run_display_switch_resume_check(ws_url: str, url: str, status_state: dict, 
             label + "_switched",
         )
         counts = cdp.evaluate("({ offers: window.__offerCalls, switches: window.__displaySwitchCalls, path: location.pathname })", session)
-        if counts != {"offers": 1, "switches": 1, "path": "/display/autoplay-resume-2"}:
+        if counts != {"offers": 1, "switches": 1, "path": "/viewer/autoplay-resume-2"}:
             raise RuntimeError(f"[{label}] Expected live display switch on existing session: {counts!r}, {switched!r}")
         assert_no_browser_errors(diag, label)
 

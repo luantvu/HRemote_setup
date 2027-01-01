@@ -208,7 +208,7 @@ def main() -> int:
             cdp.evaluate("document.getElementById('reconnect').click()", session_id)
             deadline = time.monotonic() + 5.0
             while time.monotonic() < deadline:
-                if cdp.evaluate("location.pathname === '/display/disp-1'", session_id):
+                if cdp.evaluate("location.pathname === '/viewer/disp-1'", session_id):
                     break
                 time.sleep(0.05)
             else:
@@ -228,7 +228,7 @@ def main() -> int:
             )
             deadline = time.monotonic() + 5.0
             while time.monotonic() < deadline:
-                if cdp.evaluate("location.pathname === '/display/disp-2'", session_id):
+                if cdp.evaluate("location.pathname === '/viewer/disp-2'", session_id):
                     break
                 time.sleep(0.05)
             else:
@@ -240,24 +240,24 @@ def main() -> int:
             cdp.call("Input.dispatchMouseEvent", {"type": "mouseReleased", "x": 400, "y": 300, "button": "back", "clickCount": 1}, session_id=session_id)
             time.sleep(0.1)
             back_check = cdp.evaluate("(() => { const e = document.elementFromPoint(400, 300); return { path: location.pathname, pops: window.__popstateCount, el: e ? e.id : null }; })()", session_id)
-            if back_check["path"] != "/display/disp-2" or back_check["pops"] != 0 or back_check["el"] not in ("stage", "screen"):
+            if back_check["path"] != "/viewer/disp-2" or back_check["pops"] != 0 or back_check["el"] not in ("stage", "screen"):
                 raise RuntimeError(f"Mouse Back button triggered unexpected browser navigation: {back_check!r}")
 
             # Step back programmatically so a real forward history entry exists, then test Forward button
             cdp.evaluate("history.back()", session_id)
             deadline = time.monotonic() + 5.0
             while time.monotonic() < deadline:
-                if cdp.evaluate("location.pathname === '/display/disp-1'", session_id):
+                if cdp.evaluate("location.pathname === '/viewer/disp-1'", session_id):
                     break
                 time.sleep(0.05)
             else:
-                raise RuntimeError("Failed to navigate back to /display/disp-1 before testing Forward button")
+                raise RuntimeError("Failed to navigate back to /viewer/disp-1 before testing Forward button")
             cdp.evaluate("window.__popstateCount = 0", session_id)
             cdp.call("Input.dispatchMouseEvent", {"type": "mousePressed", "x": 400, "y": 300, "button": "forward", "clickCount": 1}, session_id=session_id)
             cdp.call("Input.dispatchMouseEvent", {"type": "mouseReleased", "x": 400, "y": 300, "button": "forward", "clickCount": 1}, session_id=session_id)
             time.sleep(0.1)
             fwd_check = cdp.evaluate("(() => { const e = document.elementFromPoint(400, 300); const ok = { path: location.pathname, pops: window.__popstateCount, el: e ? e.id : null }; document.getElementById('connection').style.display = ''; return ok; })()", session_id)
-            if fwd_check["path"] != "/display/disp-1" or fwd_check["pops"] != 0 or fwd_check["el"] not in ("stage", "screen"):
+            if fwd_check["path"] != "/viewer/disp-1" or fwd_check["pops"] != 0 or fwd_check["el"] not in ("stage", "screen"):
                 raise RuntimeError(f"Mouse Forward button triggered unexpected browser navigation: {fwd_check!r}")
 
             panel_ok = cdp.evaluate(
@@ -408,7 +408,7 @@ def main() -> int:
             cdp.call("Page.addScriptToEvaluateOnNewDocument", {
                 "source": "window.__codecNavigation = true;",
             }, session_id=session_id)
-            codec_url = f"http://127.0.0.1:{port}/display/codec-ui?codec=h264"
+            codec_url = f"http://127.0.0.1:{port}/viewer/codec-ui?codec=h264"
             cdp.call("Page.navigate", {"url": codec_url}, session_id=session_id)
             wait_until(
                 lambda: cdp.evaluate(

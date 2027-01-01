@@ -43,7 +43,7 @@ def run_trackpad_bottom_check(cdp: Any, base_url: str, status_state: dict[str, A
             cdp.call('Emulation.setDeviceMetricsOverride', {
                 'width': width, 'height': height, 'deviceScaleFactor': 2, 'mobile': True,
             }, session_id=sid)
-            cdp.call('Page.navigate', {'url': f'{base_url}/display/trackpad-bottom'}, session_id=sid)
+            cdp.call('Page.navigate', {'url': f'{base_url}/viewer/trackpad-bottom'}, session_id=sid)
             wait_until(lambda: cdp.evaluate("window.__directInputOpen === true", sid), 'Trackpad input did not open')
             cdp.evaluate("""(async () => {
               const canvas = document.createElement('canvas');

@@ -1,318 +1,368 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
-    <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#09090b" />
-    <meta name="apple-itunes-app" content="app-id=6843180609" />
-    <title>HRemote</title>
-    <link rel="manifest" href="/viewer.webmanifest" />
-    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-    <link rel="apple-touch-icon" href="/icon-180.png" />
-    <link rel="stylesheet" href="/style.css" />
-    <link rel="modulepreload" href="/app.js" />
-    <link rel="modulepreload" href="/api.js" />
-    <link rel="modulepreload" href="/codec.js" />
-    <link rel="modulepreload" href="/display-mode.js" />
-    <link rel="modulepreload" href="/display-switcher.js" />
-    <link rel="modulepreload" href="/i18n.js" />
-    <link rel="modulepreload" href="/input.js" />
-    <link rel="modulepreload" href="/input-sender.js" />
-    <link rel="modulepreload" href="/input-soft-keyboard.js" />
-    <link rel="modulepreload" href="/input-touch.js" />
-    <link rel="modulepreload" href="/mobile-ui.js" />
-    <link rel="modulepreload" href="/overlay.js" />
-    <link rel="modulepreload" href="/panel-stream.js" />
-    <link rel="modulepreload" href="/panels.js" />
-    <link rel="modulepreload" href="/presentation-watchdog.js" />
-    <link rel="modulepreload" href="/rtc-stats.js" />
-    <link rel="modulepreload" href="/session.js" />
-    <link rel="modulepreload" href="/transfer.js" />
-    <link rel="modulepreload" href="/transfer-clipboard.js" />
-    <link rel="modulepreload" href="/transfer-queue.js" />
-    <link rel="modulepreload" href="/own-keyboard.js" />
-    <link rel="modulepreload" href="/telex.js" />
-    <link rel="modulepreload" href="/tools.js" />
-    <link rel="modulepreload" href="/voice.js" />
-    <link rel="modulepreload" href="/zoom.js" />
-    <script>
-      if (/[?&](token|id|k)=/.test(location.search)) {
-        const u = new URL(location.href);
-        for (const key of ['token', 'id', 'k']) u.searchParams.delete(key);
-        history.replaceState(null, '', u.pathname + u.search + u.hash);
-      }
-      // app.js sets this. A file lost on the way leaves the page dead, so load it again, twice at most.
-      setTimeout(() => {
-        let tries = 9;
-        try { tries = Number(sessionStorage.getItem('hremote4.reload') || 0); } catch {}
-        if (window.__hremoteStarted || tries >= 2) return;
-        sessionStorage.setItem('hremote4.reload', tries + 1);
-        location.reload();
-      }, 6000);
-      if (!window.__trInitialStatus) {
-        window.__trStatusFetch = fetch('/api/status', { cache: 'no-store' });
-        window.__trStatusFetch.catch(() => {});
-      }
-    </script>
-    <script type="module" src="/app.js"></script>
-  </head>
-  <body class="view-mode">
-    <main id="viewer" class="booting">
-      <div id="stage" tabindex="0" aria-label="Remote desktop" data-i18n-aria="stage.aria">
-        <div id="desktopExtent" aria-hidden="true" hidden></div>
-        <video id="screen" autoplay muted playsinline></video>
-        <div id="touchCursor" aria-hidden="true" hidden>
-          <svg viewBox="0 0 24 24" width="24" height="24">
-            <path
-              d="M4 2.5L4 19.2L8.4 14.9L11.6 21.4L14.2 20.1L11 13.7L17.2 13.7Z"
-              fill="#111114"
-              stroke="#ffffff"
-              stroke-width="1.65"
-              stroke-linejoin="round"
-            />
-          </svg>
-        </div>
-      </div>
-      <div id="statsHud" hidden aria-hidden="true">
-        <span class="hudDot" id="statsHudDot"></span>
-        <span id="statsHudText" data-i18n="hud.connecting">Connecting…</span>
-      </div>
-      <div id="transferStack">
-        <aside id="transferQueue" hidden aria-label="File transfers" data-i18n-aria="transfer.queueAria">
-          <div class="tqHeader">
-            <span id="transferQueueTitle"></span>
-            <button type="button" id="transferQueueToggle" aria-expanded="true" aria-label="Collapse" data-i18n-aria="transfer.collapse">▾</button>
-          </div>
-          <div id="transferQueueList" class="tqList"></div>
-        </aside>
-        <div id="transferToast" hidden role="status" aria-live="polite">
-          <span id="transferToastText"></span>
-          <button type="button" id="transferToastAction" hidden></button>
-          <button type="button" id="transferToastDismiss" aria-label="Dismiss" data-i18n-aria="toast.dismiss">×</button>
-        </div>
-      </div>
-      <div id="dropDock" hidden aria-hidden="true">
-        <div class="dropDockPills">
-          <div class="dropZone" data-dest="downloads">
-            <strong data-i18n="drop.downloads.title">Downloads</strong>
-            <span class="dropDefaultTag" data-i18n="drop.default">Default</span>
-          </div>
-          <div class="dropZone" data-dest="desktop">
-            <strong data-i18n="drop.desktop.title">Desktop</strong>
-          </div>
-          <div class="dropZone" data-dest="clipboard">
-            <strong data-i18n="drop.clipboard.title">Clipboard</strong>
-          </div>
-        </div>
-      </div>
-      <div id="dropCursorBadge" hidden aria-hidden="true">
-        <div class="dropCursorPill">
-          <span class="dropCursorIcon" aria-hidden="true">
-            <svg class="dcbIcon dcbIconFolder" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M2 4.5a1.5 1.5 0 0 1 1.5-1.5h2.7l1.3 1.5h5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z" />
-            </svg>
-            <svg class="dcbIcon dcbIconDesktop" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="2" y="2.5" width="12" height="8.5" rx="1.5" />
-              <path d="M5.5 13.5h5M8 11v2.5" />
-            </svg>
-            <svg class="dcbIcon dcbIconApp" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M8 2l1.45 3.55L13 7l-3.55 1.45L8 12l-1.45-3.55L3 7l3.55-1.45z" />
-              <path d="M12.5 11.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z" />
-            </svg>
-          </span>
-          <span id="dropCursorLabel" class="dropCursorLabel"></span>
-        </div>
-      </div>
-      <div id="mouseDock" class="touch-only" role="group" aria-label="Mouse controls" data-i18n-aria="mouse.controls" hidden>
-        <button type="button" class="mouseKey mouseLeft" data-mouse-btn="0" aria-label="Left click or hold to drag" data-i18n-aria="mouse.left.aria">
-          <svg class="mouseKeyArt" viewBox="0 0 62 70" width="62" height="70" aria-hidden="true">
-            <path class="keyShape" d="M.5 56A80.5 55.5 0 0 1 40.99 7.84A15 15 0 0 1 61.5 21.79V60.5A9 9 0 0 1 52.5 69.5H14A13.5 13.5 0 0 1 .5 56Z" />
-          </svg>
-        </button>
-        <div id="mouseWheel" class="mouseWheel" role="slider" tabindex="0" aria-label="Scroll wheel and middle click" data-i18n-aria="mouse.mid.aria" aria-orientation="vertical">
-          <span class="wheelRidges" aria-hidden="true"></span>
-        </div>
-        <button type="button" class="mouseKey mouseRight" data-mouse-btn="2" aria-label="Right click or hold to drag" data-i18n-aria="mouse.right.aria">
-          <svg class="mouseKeyArt" viewBox="0 0 62 70" width="62" height="70" aria-hidden="true">
-            <path class="keyShape" d="M.5 56A80.5 55.5 0 0 1 40.99 7.84A15 15 0 0 1 61.5 21.79V60.5A9 9 0 0 1 52.5 69.5H14A13.5 13.5 0 0 1 .5 56Z" />
-          </svg>
-        </button>
-      </div>
-      <button id="dockKeyboard" class="touch-only" type="button" aria-label="Keyboard" data-i18n-aria="toolbar.keys" hidden>
-        <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="1.5" y="3.5" width="13" height="9" rx="1.5" />
-          <path d="M4.25 6.5h.5M7 6.5h.5M9.75 6.5h.5M11.75 6.5h.5M5 9.5h6" />
-        </svg>
-      </button>
-      <div id="keyBar" class="touch-only" role="toolbar" aria-label="Special keys" data-i18n-aria="keys.special" hidden></div>
-      <div id="appBar" hidden></div>
-      <div id="frontNote" hidden role="status"></div>
-      <div id="ownKeys" hidden>
-        <div id="okStrip"></div>
-        <div id="okBoard"></div>
-        <div id="okTools"></div>
-      </div>
-      <input id="pickPhotos" type="file" accept="image/*" multiple hidden />
-      <input id="pickFiles" type="file" multiple hidden />
-      <div id="connection" role="status">
-        <div class="connectionCard">
-          <div class="connectionBrand">
-            <img src="/icon.svg" alt="" width="24" height="24" />
-            <span>HRemote</span>
-          </div>
-          <div class="connectionBadge" aria-hidden="true">
-            <div class="spinner"></div>
-            <svg class="alertIcon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="10" cy="10" r="7.5" />
-              <path d="M10 6.5v4.2M10 13.5h.01" />
-            </svg>
-            <svg class="playIcon" viewBox="0 0 20 20" fill="currentColor">
-              <path d="M7.5 5.4c0-.9.97-1.45 1.75-1l6.1 3.6c.76.45.76 1.55 0 2l-6.1 3.6c-.78.45-1.75-.1-1.75-1V5.4Z" />
-            </svg>
-          </div>
-          <div id="connectionTitle" data-i18n="conn.connecting">Connecting to your desktop…</div>
-          <div id="connectionSub" class="connectionSub" hidden></div>
-          <form id="authForm" class="authForm" hidden>
-            <div class="authCode" role="group" aria-labelledby="connectionTitle">
-              <input id="authToken" type="text" aria-label="1 / 6" aria-describedby="connectionTitle authError" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="one-time-code" inputmode="text" required />
-              <input id="authDigit2" type="text" aria-label="2 / 6" aria-describedby="connectionTitle authError" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="one-time-code" inputmode="text" required />
-              <input id="authDigit3" type="text" aria-label="3 / 6" aria-describedby="connectionTitle authError" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="one-time-code" inputmode="text" required />
-              <input id="authDigit4" type="text" aria-label="4 / 6" aria-describedby="connectionTitle authError" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="one-time-code" inputmode="text" required />
-              <input id="authDigit5" type="text" aria-label="5 / 6" aria-describedby="connectionTitle authError" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="one-time-code" inputmode="text" required />
-              <input id="authDigit6" type="text" aria-label="6 / 6" aria-describedby="connectionTitle authError" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="one-time-code" inputmode="text" required />
-            </div>
-            <p id="authError" class="authError" role="alert" hidden></p>
-          </form>
-          <form id="unlockForm" class="authForm" hidden>
-            <input id="unlockInput" type="password" data-i18n-placeholder="unlock.password" data-i18n-aria="unlock.password" placeholder="Password" aria-label="Password" aria-describedby="unlockError" autocomplete="current-password" required />
-            <button id="unlockSubmit" type="submit" data-i18n="unlock.submit">Unlock</button>
-            <p id="unlockError" class="authError" role="alert" hidden></p>
-          </form>
-          <div class="connectionActions">
-            <button id="resumeVideo" type="button" hidden data-i18n="conn.resumeButton">Resume video</button>
-            <button id="switchDirection" hidden data-i18n="conn.switchDirection">Disconnect and switch</button>
-            <button id="keepDirection" hidden data-i18n="conn.cancel">Cancel</button>
-            <button id="reconnect" hidden data-i18n="conn.reconnect">Reconnect</button>
-            <button id="dataSaverButton" type="button" hidden data-i18n="conn.enableDataSaver">Enable Data Saver</button>
-            <button id="fallbackH264Button" type="button" hidden data-i18n="conn.tryH264">Switch to H.264</button>
-            <button id="copyForAI" type="button" hidden data-i18n="ai.copy">Copy for AI</button>
-            <button id="addVirtualButton" hidden data-i18n="conn.addVirtual">Add virtual display</button>
-          </div>
-        </div>
-      </div>
-      <nav id="toolbar" aria-label="Desktop controls" data-i18n-aria="toolbar.aria">
-        <button id="pinBarButton" class="iconOnly" aria-pressed="false" aria-label="Pin toolbar" data-i18n-aria="toolbar.pin" title="Pin toolbar (keep visible)" data-i18n-title="toolbar.pinTitle">
-          <svg class="icon pinIcon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M5.5 2.75h5l-.75 4 1.75 2H4.5l1.75-2-.75-4Z" />
-            <path d="M8 8.75v4.5" />
-          </svg>
-        </button>
-        <button id="displayButton" aria-haspopup="dialog" aria-expanded="false">
-          <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="1.75" y="2.5" width="12.5" height="8.5" rx="1.5" />
-            <path d="M5.5 13.75h5M8 11v2.75" />
-          </svg>
-          <span class="btnLabel" data-i18n="toolbar.display">Display</span>
-          <span class="badgeDot" id="displayMismatchDot" hidden aria-hidden="true"></span>
-        </button>
-        <div id="displaySwitcher" hidden>
-          <span class="divider" aria-hidden="true"></span>
-          <div id="displaySwitcherItems" role="group" aria-label="Displays" data-i18n-aria="panel.displays"></div>
-          <button type="button" id="displayMoreButton" class="disp-more" aria-haspopup="dialog" aria-expanded="false" aria-label="Display &amp; resolution" data-i18n-aria="toolbar.displayTitle" title="Display &amp; resolution" data-i18n-title="toolbar.displayTitle">
-            <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M4.25 6.25 8 10l3.75-3.75" />
-            </svg>
-          </button>
-          <span class="divider" aria-hidden="true"></span>
-        </div>
-        <button id="qualityButton" aria-haspopup="dialog" aria-expanded="false">
-          <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M2.5 4.5h7m2.5 0h1.5M2.5 11.5h1.5m2.5 0h7" />
-            <circle cx="10.75" cy="4.5" r="1.5" />
-            <circle cx="5.25" cy="11.5" r="1.5" />
-          </svg>
-          <span class="btnLabel" data-i18n="toolbar.stream">Stream</span>
-        </button>
-        <button id="sound" aria-pressed="true">
-          <svg class="icon icon-off" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M8 3.25 4.75 6H2.5v4h2.25L8 12.75V3.25Z" />
-            <path d="m11 6 3 4m0-4-3 4" />
-          </svg>
-          <svg class="icon icon-on" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M8 3.25 4.75 6H2.5v4h2.25L8 12.75V3.25Z" />
-            <path d="M10.75 5.75a3.2 3.2 0 0 1 0 4.5M12.75 4a5.7 5.7 0 0 1 0 8" />
-          </svg>
-          <span class="btnLabel" data-i18n="toolbar.sound">Sound</span>
-        </button>
-        <button id="mouseButton" class="touch-only" aria-pressed="false" aria-label="Toggle mouse buttons" data-i18n-aria="toolbar.mouseAria">
-          <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="4" y="2" width="8" height="12" rx="4" />
-            <path d="M8 2v4.25" />
-          </svg>
-          <span class="btnLabel" data-i18n="toolbar.mouse">Mouse</span>
-        </button>
-        <button id="toolsButton" aria-haspopup="dialog" aria-expanded="false">
-          <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="2.25" y="2.25" width="4.5" height="4.5" rx="1.2" />
-            <rect x="9.25" y="2.25" width="4.5" height="4.5" rx="1.2" />
-            <rect x="2.25" y="9.25" width="4.5" height="4.5" rx="1.2" />
-            <path d="M11.5 9.25v4.5M9.25 11.5h4.5" />
-          </svg>
-          <span class="btnLabel" data-i18n="toolbar.tools">Tools</span>
-        </button>
-        <button id="updateButton" class="iconOnly" hidden aria-haspopup="dialog" aria-expanded="false" aria-label="Update host" data-i18n-aria="update.buttonAria" title="Update host" data-i18n-title="update.buttonAria">
-          <svg class="icon update-idle" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="8" cy="8" r="6" />
-            <path d="M8 10.5V5.5M5.75 7.75 8 5.5l2.25 2.25" />
-          </svg>
-          <svg class="icon update-progress" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <circle class="ring-track" cx="8" cy="8" r="6" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.6" />
-            <circle class="ring-fill" cx="8" cy="8" r="6" stroke="#60a5fa" stroke-width="1.8" stroke-linecap="round" pathLength="100" />
-          </svg>
-        </button>
-        <span class="divider" aria-hidden="true"></span>
-        <button id="full" aria-label="Toggle full screen" data-i18n-aria="toolbar.fullscreenAria">
-          <svg class="icon icon-enter" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M2.5 5.75V2.5h3.25M10.25 2.5h3.25v3.25M13.5 10.25v3.25h-3.25M5.75 13.5H2.5v-3.25" />
-          </svg>
-          <svg class="icon icon-exit" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M5.75 2.5v3.25H2.5M10.25 2.5v3.25h3.25M13.5 10.25h-3.25v3.25M2.5 10.25h3.25v3.25" />
-          </svg>
-          <span class="btnLabel" data-i18n="toolbar.fullscreen">Full screen</span>
-        </button>
-      </nav>
-      <button id="revealBar" aria-label="Show controls" title="Show controls" data-i18n-aria="toolbar.showControls" data-i18n-title="toolbar.showControls"></button>
-      <textarea
-        id="softKeyboard"
-        aria-label="Remote text input"
-        data-i18n-aria="toolbar.remoteInput"
-        rows="1"
-        autocomplete="off"
-        autocapitalize="off"
-        spellcheck="false"
-      ></textarea>
-      <dialog id="panel">
-        <div id="panelContent"></div>
-        <template id="displayMode">
-          <fieldset class="displayMode">
-            <div class="field">
-              <span data-i18n="mode.retina">Retina</span>
-              <div class="segmented" role="group" aria-label="Retina scaling" data-i18n-aria="mode.retinaAria">
-                <button type="button" data-scale="1" aria-pressed="false">1×</button>
-                <button type="button" data-scale="2" aria-pressed="false">2×</button>
-              </div>
-            </div>
-            <p data-scale-note class="sub" hidden data-i18n="mode.retinaNote">macOS uses 1× or 2× scaling.</p>
-            <div class="modeActions">
-              <button type="button" class="matchAction" data-match disabled data-i18n="mode.match">Match my screen</button>
-              <button type="button" data-restore hidden data-i18n="mode.restore">Restore</button>
-            </div>
-            <p data-message class="sub" role="status" hidden></p>
-            <button type="button" data-virtual hidden data-i18n="mode.useVirtual">Use a virtual display</button>
-          </fieldset>
-        </template>
-      </dialog>
-    </main>
-  </body>
-</html>
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HRemote">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="icon" href="/icon.png">
+<link rel="manifest" href="/viewer.webmanifest">
+<title>HRemote</title>
+<script>
+// Trang này dành cho điện thoại và iPad; trình duyệt trên máy tính dùng trang xem riêng.
+// Thêm ?kieu=cu để mở trang này trên máy tính.
+(() => {
+  const hand = matchMedia('(pointer: coarse)').matches || /iPhone|iPad/.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+  if (!hand && !/[?&]kieu=cu\b/.test(location.search)) { location.replace('/viewer' + location.pathname.replace(/^\/display|^\/(index\.html)?$/, '') + location.search + location.hash); return; }
+  // page.js đặt biến này. Thiếu một tệp dọc đường thì trang không chạy, nên tải lại, nhiều nhất hai lần.
+  setTimeout(() => {
+    let tries = 9;
+    try { tries = Number(sessionStorage.getItem('hremote4.reload') || 0); } catch {}
+    if (window.__hremoteStarted || tries >= 2) return;
+    sessionStorage.setItem('hremote4.reload', tries + 1);
+    location.reload();
+  }, 6000);
+})();
+</script>
+<link rel="modulepreload" href="/page.js">
+<link rel="modulepreload" href="/link.js">
+<link rel="modulepreload" href="/session.js">
+<link rel="modulepreload" href="/api.js">
+<link rel="modulepreload" href="/i18n.js">
+<link rel="modulepreload" href="/i18n-vi.js">
+<link rel="modulepreload" href="/codec.js">
+<link rel="modulepreload" href="/display-mode.js">
+<link rel="modulepreload" href="/input.js">
+<link rel="modulepreload" href="/input-sender.js">
+<link rel="modulepreload" href="/input-soft-keyboard.js">
+<link rel="modulepreload" href="/input-touch.js">
+<link rel="modulepreload" href="/overlay.js">
+<link rel="modulepreload" href="/panels.js">
+<link rel="modulepreload" href="/panel-stream.js">
+<link rel="modulepreload" href="/mobile-ui.js">
+<link rel="modulepreload" href="/transfer-queue.js">
+<link rel="modulepreload" href="/presentation-watchdog.js">
+<link rel="modulepreload" href="/rtc-stats.js">
+<link rel="modulepreload" href="/transfer-clipboard.js">
+<link rel="modulepreload" href="/clipboard-data.js">
+<script type="module" src="/page.js"></script>
+<style>
+:root { color-scheme: dark; --bg:#090c0b; --bar:#161b1a; --ink:#eef3f1; --soft:#a3b1ab; --line:#2f3a36; --key:#252d2a; --press:#3a4540; --accent:#4fd1a5; --tint:#1b3a30; --on:#04231a; --bad:#ff9d95; --sheet:#141918; --card:#1a201e; --edge:#2b3431; --ease:cubic-bezier(.2,.8,.2,1); }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; } [hidden] { display:none !important; }
+html, body { margin:0; overscroll-behavior:none; height:100%; overflow:hidden; background:var(--bg); color:var(--ink); font:16px/1.4 system-ui, "Segoe UI", sans-serif; }
+#app { position:fixed; left:0; right:0; top:0; height:100%; display:flex; flex-direction:column; padding-top:env(safe-area-inset-top); }
+#stage { flex:1; min-height:0; position:relative; overflow:hidden; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; outline:none; }
+#view { position:absolute; left:0; top:0; transform-origin:0 0; overflow:hidden; }
+#screen { position:absolute; display:block; max-width:none; object-fit:fill; pointer-events:none; }
+#view.glide { transition:transform .22s ease-out; } @media (prefers-reduced-motion:reduce) { #view.glide { transition:none; } }
+#cursor { position:absolute; left:0; top:0; width:16px; pointer-events:none; }
+#msg { position:absolute; z-index:2; left:12px; right:12px; top:12px; margin:0 auto; width:fit-content; max-width:92%; background:var(--ink); color:#141817; border-radius:20px; padding:9px 16px; font-size:15px; font-weight:500; pointer-events:none; animation:drop .3s var(--ease); }
+#msg.bad { background:#3a1f1d; color:#ffc9c4; }
+#up, #front, #sized { position:absolute; z-index:1; left:12px; right:12px; top:62px; margin:0 auto; width:fit-content; min-width:min(260px,80%); max-width:min(92%,460px); background:var(--sheet); border:1px solid var(--edge); border-radius:20px; padding:10px 14px; font-size:15px; animation:drop .3s var(--ease); touch-action:manipulation; }
+#up .acts, #front .acts, #sized .acts { display:flex; gap:8px; margin-top:8px; } #up .acts button, #front .acts button, #sized .acts button { flex:1; min-width:0; min-height:40px; overflow:hidden; text-overflow:ellipsis; }
+#up progress, #send progress { display:block; width:100%; height:6px; margin-top:8px; border:0; border-radius:3px; overflow:hidden; -webkit-appearance:none; appearance:none; background:var(--press); }
+#up progress::-webkit-progress-bar, #send progress::-webkit-progress-bar { background:var(--press); } #up progress::-webkit-progress-value, #send progress::-webkit-progress-value { background:var(--accent); transition:width .3s; } #up progress::-moz-progress-bar, #send progress::-moz-progress-bar { background:var(--accent); }
+/* Tiến trình gửi ảnh, tệp sang máy đích. Dòng báo nhỏ và thẻ cập nhật lùi xuống dưới nó. */
+#send { position:absolute; z-index:2; left:12px; right:12px; top:12px; margin:0 auto; max-width:420px; background:var(--sheet); border:1px solid var(--edge); border-radius:20px; padding:10px 10px 12px 14px; animation:drop .3s var(--ease); touch-action:manipulation; }
+#send .top { display:flex; align-items:center; gap:10px; } #send .who { flex:1; min-width:0; }
+#send .name { display:flex; gap:8px; font-size:15px; font-weight:600; } #send .name span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #send .name b { color:var(--accent); font-variant-numeric:tabular-nums; }
+#send .info { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; color:var(--soft); font-variant-numeric:tabular-nums; } #send button { min-height:44px; }
+#up:not([hidden]) ~ #unlock { top:166px; } #send:not([hidden]) ~ :is(#msg, #up) { top:104px; } #send:not([hidden]) ~ #unlock { top:104px; } #send:not([hidden]) ~ #up:not([hidden]) ~ #unlock { top:208px; }
+#unlock { position:absolute; left:50%; top:64px; transform:translateX(-50%); } #unlock:active { transform:translateX(-50%) scale(.96); } #unlock[hidden] { display:none; }
+@keyframes drop { from { opacity:0; transform:translateY(-10px); } }
+@keyframes rise { from { transform:translateY(40px); opacity:0; } }
+@media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
+footer { background:var(--bar); padding-bottom:env(safe-area-inset-bottom); }
+#app:not(.dock) footer { position:relative; }
+#app.dock footer { padding:0; }
+#app.typing footer { padding-bottom:0; }
+button, .btn { font:inherit; font-size:15px; min-height:44px; min-width:44px; padding:0 14px; border-radius:14px; border:0; background:var(--key); color:var(--ink); white-space:nowrap; cursor:pointer; transition:background .15s, transform .15s var(--ease); display:inline-flex; align-items:center; justify-content:center; gap:8px; position:relative; touch-action:manipulation; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+button:active, .btn:active { background:var(--press); transform:scale(.96); }
+button:focus-visible, .btn:focus-within, textarea:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+button[aria-pressed=true] { background:var(--ink); color:var(--bg); }
+button.lock[aria-pressed=true], .primary, .primary:active { background:var(--accent); color:var(--on); font-weight:600; }
+button:disabled { opacity:.5; }
+.btn input { position:absolute; opacity:0; width:1px; height:1px; }
+svg.i { width:22px; height:22px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+textarea, /* Thanh chính nổi trên hình; điện thoại nằm ngang thì đứng dọc bên phải, để
+   hình máy đích dùng hết chiều cao. */
+#bar { position:absolute; z-index:1; left:0; right:0; bottom:max(8px, calc(env(safe-area-inset-bottom) - 8px)); width:calc(100% - 20px); max-width:460px; margin:0 auto; display:flex; gap:2px; padding:5px; border-radius:26px; background:var(--card); border:1px solid var(--line); }
+#bar > * { letter-spacing:-.01em; flex:1 1 0; min-width:0; flex-direction:column; gap:2px; min-height:52px; padding:0 2px; border-radius:21px; font-size:11px; font-weight:500; background:transparent; }
+#bar > :active { background:var(--press); }
+#bar > #openKeys { background:var(--accent); color:var(--on); font-weight:600; }
+#bar > [aria-pressed=true], #tools > [aria-pressed=true], #strip > [aria-pressed=true] { background:var(--tint); color:var(--accent); }
+@media (max-height:460px) and (orientation:landscape) {
+  #bar { left:auto; right:max(8px, env(safe-area-inset-right)); top:0; bottom:0; margin:auto 0; width:58px; height:fit-content; flex-direction:column; }
+  #bar > * { flex:none; min-height:48px; font-size:0; gap:0; }
+}
+@media (min-width:700px) and (min-height:461px) { #bar { max-width:600px; } }
+#lang b { height:22px; font-size:15px; line-height:22px; }
+/* Một hàng phím nằm ngay trên bàn phím iPhone */
+#strip { display:flex; align-items:center; padding:4px 6px; gap:6px; }
+#strip > .btn, #strip > button { flex:none; width:44px; padding:0; background:transparent; }
+#hideKeys.back svg path { d:path('M6.5 7h.01M10 7h.01M14 7h.01M17.5 7h.01M8.5 11h7'); }
+#keys { flex:1; min-width:0; display:flex; gap:6px; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; border-radius:12px; -webkit-mask:linear-gradient(90deg,#000 calc(100% - 24px),transparent); mask:linear-gradient(90deg,#000 calc(100% - 24px),transparent); padding-right:20px; }
+#keys::-webkit-scrollbar { display:none; }
+#keys button { flex:none; touch-action:pan-x; min-height:38px; margin:3px 0; border-radius:12px; } #keys .sq { width:44px; padding:0; }
+/* Bàn phím riêng, theo số đo bàn phím iPhone: phím cao 43, hàng cách nhau 54, khe 6.
+   Cả ô bấm được, phần nhìn thấy là <b> bên trong. */
+#kb { --kh:54px; max-width:760px; margin:0 auto; padding:2px 3.5px 2px; touch-action:none; user-select:none; -webkit-user-select:none; }
+#kb .r { display:flex; justify-content:center; }
+#kb .r button { flex:10 1 0; min-width:0; min-height:0; height:var(--kh); padding:5.5px 3px; border-radius:0; background:none; font-size:24px; touch-action:none; }
+#kb .r b { flex:1; align-self:stretch; min-width:0; display:flex; align-items:center; justify-content:center; font-weight:400; border-radius:8.5px; background:#58625e; box-shadow:0 1px 0 rgb(0 0 0 / .45); position:relative; }
+#kb .r .fn b { background:#343d3a; } #kb .r .go b { background:var(--accent); color:var(--on); }
+#kb .r .fn { font-size:17px; }
+#kb .gap { flex:5 1 0; } #kb .r .w15 { flex-grow:15; } #kb .r .w12 { flex-grow:12.5; } #kb .r .w50 { flex-grow:50; } #kb .r .w25 { flex-grow:25; }
+#kb .r .l { padding-right:15px; } #kb .r .e { padding-left:15px; }
+#kb .r button:active { transform:none; background:none; } #kb .r .down b { background:#7d8984; } #kb .r .go.down b { background:#7fe3c0; }
+#kb .letter.down b::after { content:attr(data-k); position:absolute; left:50%; bottom:calc(100% + 2px); transform:translateX(-50%); min-width:50px; height:56px; display:flex; align-items:center; justify-content:center; font-size:34px; border-radius:14px; background:#7d8984; box-shadow:0 6px 18px rgb(0 0 0 / .4); z-index:2; pointer-events:none; }
+#kb .r [aria-pressed=true] b { background:var(--ink); color:var(--bg); }
+#kb .lock b { box-shadow:inset 0 -4px 0 var(--accent); }
+#kb small { position:absolute; right:9px; bottom:4px; font-size:12px; color:var(--soft); }
+/* Khung nhập bằng giọng nói, cao đúng bằng bốn hàng phím nó thay để hình không nhảy. */
+#voice { height:calc(var(--kh) * 4); padding:6px 6px 4px; display:flex; flex-direction:column; gap:8px; touch-action:manipulation; }
+#voice .say { flex:1; min-height:0; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:4px; padding:0 8px; text-align:center; border-radius:16px; background:var(--card); overflow:hidden; }
+#voice .say h3 { margin:0; font-size:16px; font-weight:600; font-variant-numeric:tabular-nums; } #voice .say p { margin:0; font-size:14px; line-height:1.4; color:var(--soft); }
+#voice .say.text { display:block; padding:10px 14px; text-align:left; overflow-y:auto; touch-action:pan-y; overscroll-behavior:contain; scrollbar-width:none; } #voice .say.text p { font-size:16px; color:var(--ink); white-space:pre-wrap; overflow-wrap:anywhere; }
+#voice canvas { width:100%; max-width:340px; height:44px; }
+#voice .acts { flex:none; display:flex; gap:8px; } #voice .acts button { flex:1; min-width:0; min-height:48px; padding:0 2px; font-size:14px; } #voice .acts .sq { flex:none; width:52px; padding:0; }
+#voice progress { width:120px; height:4px; }
+@media (max-height:420px) { #voice { gap:4px; padding-top:2px; } #voice .acts button { min-height:40px; } #voice canvas { height:26px; } #voice .say.text { padding:6px 14px; } }
+#app:not(.mine) #strip .mic { display:none; }
+/* Dải dưới cùng, chỗ quả địa cầu và micro của bàn phím iPhone. Trừ bớt vùng an
+   toàn để phím nằm đúng độ cao bản gốc mà vẫn cách vạch Home. */
+#tools { display:flex; justify-content:space-between; max-width:760px; margin:0 auto; padding:0 14px max(4px, calc(env(safe-area-inset-bottom) - 16px)); }
+#tools > * { width:56px; padding:0; background:transparent; color:var(--soft); } #tools svg.i { width:26px; height:26px; }
+#app.mine footer { padding-bottom:0; }
+@media (min-height:421px) { #app.mine #strip > .btn, #app.mine #strip > button { display:none; } }
+@media (max-height:420px) { #tools { display:none; } }
+/* Bảng phím tắt, cao đúng bằng ba hàng chữ nó thay */
+#quick { height:calc(var(--kh) * 3); overflow-y:auto; touch-action:pan-y; overscroll-behavior:contain; scrollbar-width:none; display:grid; grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); grid-auto-rows:calc(var(--kh) - 6px); gap:6px; padding:3px; align-content:start; }
+#quick button { flex-direction:column; gap:0; min-width:0; min-height:0; padding:0 4px; border-radius:12px; background:#343d3a; font-size:14px; line-height:18px; touch-action:pan-y; }
+#quick span { max-width:100%; overflow:hidden; text-overflow:ellipsis; } #quick span + span { font-size:11px; line-height:14px; color:var(--soft); }
+#quick.editing button { outline:1px dashed var(--soft); outline-offset:-1px; }
+#quick .add { background:transparent; border:1px dashed var(--soft); color:var(--accent); }
+@media (max-height:420px) { #kb { --kh:38px; } #kb .r button { padding-top:3px; padding-bottom:3px; font-size:20px; } #quick span { line-height:15px; } }
+@media (min-width:700px) and (min-height:421px) { #kb { --kh:62px; } }
+#edit, #order, #styles, #apps, #share, #voiceSet, #sizes { position:absolute; left:0; right:0; bottom:0; z-index:3; max-width:640px; margin:0 auto; max-height:var(--app-h,100vh); overflow-y:auto; background:var(--bar); border-top:1px solid var(--edge); border-radius:28px 28px 0 0; padding:20px 16px calc(16px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:14px; animation:rise .28s var(--ease); }
+#edit h2, #order h2, #styles h2, #apps h2, #share h2, #voiceSet h2, #sizes h2 { font-size:17px; font-weight:600; margin:0; } #edit label, #voiceSet label { display:flex; flex-direction:column; gap:6px; font-size:14px; color:var(--soft); }
+#edit select, #edit input, #voiceSet input { font:inherit; font-size:16px; height:44px; border:1px solid var(--line); border-radius:12px; background:var(--bg); color:var(--ink); padding:0 12px; }
+#edit .four { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; } #edit .end { display:flex; gap:8px; } #edit .end button { flex:1; } #edit .del { color:var(--bad); }
+/* Sắp xếp hàng phím: các ô đứng đúng thứ tự trái sang phải của dải phím. */
+#order p { margin:-6px 0 0; font-size:14px; color:var(--soft); }
+#order .chips { display:grid; grid-template-columns:repeat(auto-fill,minmax(80px,1fr)); gap:8px; }
+#order .chips button { min-width:0; min-height:44px; padding:0 6px; border-radius:12px; font-size:14px; line-height:1.15; white-space:normal; touch-action:none; user-select:none; -webkit-user-select:none; }
+#order .chips .held { position:relative; z-index:1; background:var(--accent); color:var(--on); pointer-events:none; }
+#styles { max-height:calc(var(--app-h,100vh) - 24px - env(safe-area-inset-top)); overscroll-behavior:contain; scrollbar-width:none; padding-bottom:0; }
+#order .end { display:flex; gap:8px; } #order .end button { flex:1; }
+/* Kiểu thao tác: mỗi lựa chọn có hình mô phỏng ngón tay và kết quả trên màn hình. */
+#share p, #voiceSet p { margin:-6px 0 0; font-size:14px; line-height:1.45; color:var(--soft); }
+#share ol, #voiceSet ol { margin:0; padding:0; list-style:none; counter-reset:n; display:flex; flex-direction:column; gap:12px; }
+#share li, #voiceSet li { counter-increment:n; display:grid; grid-template-columns:24px 1fr; gap:10px; font-size:15px; line-height:1.4; } #share li::before, #voiceSet li::before { content:counter(n); width:24px; height:24px; border-radius:12px; background:var(--tint); color:var(--accent); font-size:13px; font-weight:600; display:flex; align-items:center; justify-content:center; }
+#share small, #voiceSet small { display:block; margin-top:2px; font-size:13px; color:var(--soft); }
+#share .end, #voiceSet .end { display:flex; gap:8px; } #share .end button, #voiceSet .end button { flex:1; }
+#voiceSet a { color:var(--accent); } #voiceSet textarea { font-size:16px; height:76px; resize:none; } #voiceSet .del { color:var(--bad); } #voiceSet #voiceErr { margin:0; color:var(--bad); } #voiceErr:empty { display:none; }
+#styles h3 { margin:0 0 -4px; font-size:14px; font-weight:600; }
+#styles .set { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+#styles .set button { flex-direction:column; justify-content:flex-start; gap:8px; min-width:0; padding:8px 8px 10px; border:1px solid var(--line); border-radius:16px; background:var(--bg); font-size:13px; font-weight:500; line-height:1.3; white-space:normal; color:var(--soft); touch-action:pan-y; }
+#styles .set [aria-checked=true] { border-color:var(--accent); color:var(--ink); box-shadow:inset 0 0 0 1px var(--accent); }
+#styles .foot { position:sticky; bottom:0; margin:0 -16px; padding:10px 16px calc(14px + env(safe-area-inset-bottom)); background:var(--bar); display:flex; } #styles .foot button { flex:1; }
+@media (min-width:560px) { #styles .set { grid-template-columns:repeat(4,1fr); } }
+.demo { width:100%; height:auto; display:block; border-radius:9px; background:#050807; }
+.demo * { animation-duration:3.2s; animation-iteration-count:infinite; animation-timing-function:ease-in-out; }
+.demo .desk { fill:#1c3a33; } .demo .win { fill:#e8efec; } .demo .cap { fill:#9fb3ac; } .demo .ln { fill:#7c918a; } .demo .ln.hot { fill:#1f9d77; } .demo .ico { fill:#4f8f7d; }
+.demo .tip { fill:var(--accent); fill-opacity:.9; stroke:#06231a; stroke-width:1; }
+.demo .up { animation-name:d-up; } .demo .side { animation-name:d-side; } .demo .roll { animation-name:d-roll; } .demo .move { animation-name:d-move; } .demo .slide { animation-name:d-slide; } .demo .grow { animation-name:d-grow; } .demo .tap2 { animation-name:d-tap; }
+.demo .both, .demo .both * { animation-duration:6.4s; } .demo .both .tipA { animation-name:d-tipa; } .demo .both .tipB { animation-name:d-tipb; } .demo .both .roll { animation-name:d-rolla; } .demo .both .move { animation-name:d-moveb; }
+@keyframes d-up { 0%,12% { transform:none; opacity:0; } 20% { transform:none; opacity:1; } 60% { transform:translateY(-26px); opacity:1; } 70%,100% { transform:translateY(-26px); opacity:0; } }
+@keyframes d-side { 0%,12% { transform:none; opacity:0; } 20% { transform:none; opacity:1; } 60% { transform:translateX(-26px); opacity:1; } 70%,100% { transform:translateX(-26px); opacity:0; } }
+@keyframes d-tap { 0%,5% { transform:none; opacity:0; } 8%,12% { transform:none; opacity:1; } 15%,18% { transform:none; opacity:0; } 21%,28% { transform:none; opacity:1; } 62% { transform:translateY(-26px); opacity:1; } 70%,100% { transform:translateY(-26px); opacity:0; } }
+@keyframes d-roll { 0%,20% { transform:none; } 60%,88% { transform:translateY(-26px); } 100% { transform:none; } }
+@keyframes d-move { 0%,20% { transform:none; } 60%,88% { transform:translateY(-26px); } 100% { transform:none; } }
+@keyframes d-slide { 0%,20% { transform:none; } 60%,88% { transform:translateX(-26px); } 100% { transform:none; } }
+@keyframes d-grow { 0%,24% { transform:none; } 60%,88% { transform:scale(1.55); } 100% { transform:none; } }
+@keyframes d-tipa { 0%,5% { transform:none; opacity:0; } 10% { transform:none; opacity:1; } 30% { transform:translateY(-26px); opacity:1; } 35%,100% { transform:translateY(-26px); opacity:0; } }
+@keyframes d-rolla { 0%,10% { transform:none; } 30%,94% { transform:translateY(-26px); } 100% { transform:none; } }
+@keyframes d-tipb { 0%,48% { transform:none; opacity:0; } 54% { transform:none; opacity:1; } 74% { transform:translateY(-26px); opacity:1; } 79%,100% { transform:translateY(-26px); opacity:0; } }
+@keyframes d-moveb { 0%,54% { transform:none; } 74%,94% { transform:translateY(-26px); } 100% { transform:none; } }
+@media (prefers-reduced-motion:reduce) { .demo * { animation:none !important; } }
+/* Ô này chỉ để gọi bàn phím; chữ gõ vào hiện thẳng trên máy đích. */
+#live { position:absolute; left:0; top:0; width:1px; height:24px; padding:0; border:0; opacity:0; resize:none; font-size:16px; pointer-events:none; }
+#compose { display:flex; align-items:flex-end; gap:6px; padding:4px 6px; max-width:900px; margin:0 auto; }
+#text { flex:1; min-width:0; border-radius:20px !important; height:44px; max-height:132px; resize:none; }
+#compose .plain { width:44px; padding:0; background:transparent; }
+/* Điều khiển riêng một ứng dụng: tên ứng dụng và cỡ chữ ở trên, dưới là việc hay dùng. */
+#appbar { flex:none; background:var(--bar); padding:5px 8px; }
+#appbar .row { display:flex; gap:6px; } #appbar .row button { min-height:40px; border-radius:12px; }
+#appbar .row > :not(#appName) { width:44px; padding:0; }
+#appName { flex:1; min-width:0; font-weight:600; } #appName span { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+#appActs { display:flex; gap:6px; margin-top:5px; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; } #appActs::-webkit-scrollbar { display:none; }
+#appActs button { flex:none; min-height:40px; padding:0 12px; border-radius:12px; font-size:14px; background:transparent; border:1px solid var(--line); touch-action:pan-x; }
+#appActs:empty, #app:not(.dock) #appActs { display:none; }
+@media (max-height:460px) and (orientation:landscape) { #appActs { display:none; } #app.dock #appbar { padding-right:calc(66px + max(8px, env(safe-area-inset-right))); } }
+#apps, #sizes { max-height:calc(var(--app-h,100vh) - 24px - env(safe-area-inset-top)); overscroll-behavior:contain; scrollbar-width:none; }
+#apps h3, #sizes h3 { margin:0 0 -6px; font-size:14px; font-weight:500; color:var(--soft); }
+#apps .list, #sizes .list { flex:none; } #apps .item span { overflow:hidden; } #apps .item small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#apps .face { flex:none; width:32px; height:32px; border-radius:8px; display:flex; align-items:center; justify-content:center; background:var(--key); font-weight:600; } #apps img.face { background:none; }
+#apps [aria-current=true] { background:var(--tint); }
+#shade { position:absolute; inset:0; z-index:2; background:rgb(0 0 0 / .5); }
+#menu { position:absolute; z-index:3; left:0; right:0; bottom:0; max-width:560px; margin:0 auto; background:var(--sheet); border-radius:28px 28px 0 0; padding:8px 16px calc(14px + env(safe-area-inset-bottom)); max-height:calc(var(--app-h, 100vh) - 24px - env(safe-area-inset-top)); overflow-y:auto; overscroll-behavior:contain; display:flex; flex-direction:column; gap:12px; scrollbar-width:none; animation:rise .28s var(--ease); }
+#menu::before { content:""; flex:none; width:36px; height:5px; margin:0 auto -8px; border-radius:3px; background:#4b5753; }
+#menu > * { flex:none; }
+#menu::-webkit-scrollbar { display:none; }
+#menu header { display:flex; align-items:center; justify-content:space-between; min-height:44px; font-size:18px; font-weight:600; }
+#menu header small { margin:2px 0 0 10px; flex:1; font-size:13px; font-weight:400; color:var(--soft); }
+#menu header button { width:44px; padding:0; margin-right:-8px; background:transparent; color:var(--soft); }
+.grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; } .grid.keys { grid-template-columns:repeat(4,1fr); }
+.grid button { padding:0 4px; }
+.grid.acts { grid-template-columns:repeat(auto-fit,minmax(62px,1fr)); }
+.grid.acts:has(> :nth-child(6):not([hidden])) { grid-template-columns:repeat(3,1fr); }
+.grid.acts > * { flex-direction:column; gap:5px; min-height:76px; padding:0 4px; font-size:12px; font-weight:500; line-height:1.2; white-space:normal; } .grid.acts svg { color:var(--accent); }
+.tabs { display:flex; gap:4px; padding:4px; border-radius:14px; background:var(--bg); }
+.tabs button { flex:1; min-height:40px; padding:0 4px; border-radius:10px; background:transparent; color:var(--soft); font-weight:500; }
+.tabs [aria-selected=true] { background:var(--key); color:var(--ink); }
+.list { border:1px solid var(--line); border-radius:16px; background:var(--card); overflow:hidden; }
+.item { display:flex; width:100%; justify-content:flex-start; gap:12px; min-height:52px; padding:7px 16px; border-radius:0; background:transparent; text-align:left; white-space:normal; line-height:1.3; }
+.item + .item { border-top:1px solid var(--line); } .item:active { transform:none; }
+.item span { flex:1; min-width:0; } .item small { display:block; font-size:13px; color:var(--soft); } .item em { font-style:normal; color:var(--soft); }
+.item i { flex:none; position:relative; width:44px; height:26px; border-radius:13px; background:#46524e; transition:background .15s; }
+.item i::after { content:""; position:absolute; left:3px; top:3px; width:20px; height:20px; border-radius:50%; background:#fff; transition:transform .15s; }
+.item[aria-checked=true] i { background:var(--accent); } .item[aria-checked=true] i::after { transform:translateX(18px); background:var(--on); }
+#state { position:absolute; inset:0; z-index:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:24px 24px 110px; background:#050706; text-align:center; }
+#state svg { width:36px; height:36px; color:var(--soft); } #state h2 { margin:4px 0 0; font-size:18px; font-weight:600; } #state p { margin:0; max-width:340px; font-size:14px; color:var(--soft); }
+#state button { margin-top:6px; padding:0 20px; }
+#app.away #bar, #app.away #mini { display:none; }
+/* Cỡ màn hình: ba cỡ chọn nhanh, rồi cách hiện hình ngay trên thiết bị này. */
+#sizes .fits { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+#sizes .fits button { flex-direction:column; gap:2px; min-width:0; min-height:64px; padding:6px 4px; border:1px solid var(--line); border-radius:16px; background:var(--bg); font-weight:600; }
+#sizes .fits small { font-size:13px; font-weight:400; color:var(--soft); font-variant-numeric:tabular-nums; }
+#sizes .fits [aria-checked=true] { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+#sizes p { margin:0; font-size:14px; line-height:1.45; color:var(--soft); } #sizes p:empty { display:none; }
+#sizes .item { font-variant-numeric:tabular-nums; }
+/* Thanh nút thu gọn: chỉ còn một tay nắm ở mép phải, hình dùng hết màn. */
+#mini { display:none; position:absolute; z-index:1; right:0; top:50%; margin-top:-32px; width:30px; min-width:30px; height:64px; padding:0; border-radius:16px 0 0 16px; background:rgb(26 32 30 / .72); border:1px solid var(--line); border-right:0; }
+#app.dock.slim:not(.open) #bar { display:none; } #app.dock.slim:not(.open) #mini { display:flex; }
+</style>
+</head>
+<body>
+<div id="app" class="dock">
+  <div id="appbar" hidden>
+    <div class="row">
+      <button type="button" id="appOut" aria-label="Về cả màn hình"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16v4"/></svg></button>
+      <button type="button" id="appName"><span></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>
+      <button type="button" id="appLess" aria-label="Chữ nhỏ hơn">A−</button>
+      <button type="button" id="appMore" aria-label="Chữ to hơn">A+</button>
+    </div>
+    <div id="appActs"></div>
+  </div>
+  <div id="stage" tabindex="0" aria-label="Màn hình máy đích">
+    <div id="view"><video id="screen" autoplay muted playsinline disablepictureinpicture></video>
+      <svg id="cursor" viewBox="0 0 16 24" hidden><path d="M1 1v18l4.5-4 3 7 3-1.3-3-6.7H15z" fill="#fff" stroke="#000" stroke-width="1.4"/></svg></div>
+    <div id="state" role="status"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path id="stateIcon" d=""/></svg><h2 id="stateTitle"></h2><p id="stateText"></p><button type="button" id="stateRetry" class="primary">Thử lại ngay</button></div>
+    <div id="send" role="group" aria-label="Đang gửi sang máy đích" hidden><div class="top"><div class="who"><div class="name"><b id="sendPct"></b><span id="sendName"></span></div><div class="info" id="sendInfo"></div></div><button type="button" id="sendStop">Dừng</button></div>
+      <progress id="sendBar" max="100" value="0" aria-label="Tiến trình gửi"></progress></div>
+    <div id="msg" role="status" hidden></div>
+    <div id="up" role="status" hidden><div id="upText"></div><progress id="upBar" max="100" value="0"></progress>
+      <div class="acts" id="upActs"><button id="upNow" class="primary">Cập nhật ngay</button><button id="upLater">Để sau</button></div></div>
+    <div id="sized" role="status" hidden><div id="sizedText"></div>
+      <div class="acts"><button id="sizedKeep" class="primary">Giữ cỡ này</button><button id="sizedBack">Về cỡ cũ</button></div></div>
+    <div id="front" role="status" hidden><div id="frontText"></div>
+      <div class="acts"><button id="frontGo" class="primary">Chuyển sang</button><button id="frontBack">Quay lại</button></div></div>
+  </div>
+  <textarea id="live" aria-label="Gõ thẳng vào máy đích" autocomplete="off" spellcheck="false" enterkeyhint="enter" tabindex="-1"></textarea>
+  <div id="shade" hidden></div>
+  <footer>
+    <div id="menu" role="dialog" aria-label="Thêm" hidden></div>
+    <div id="bar">
+      <button type="button" id="openKeys"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="13" rx="2.5"/><path d="M6.5 9h.01M10 9h.01M14 9h.01M17.5 9h.01M6.5 12h.01M10 12h.01M14 12h.01M17.5 12h.01M8.5 15h7"/></svg>Bàn phím</button>
+      <label class="btn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M3.5 17.5l5-5 3.5 3.5 3-3 5.5 5.5"/></svg>Ảnh<input class="pick" type="file" accept="image/*" multiple></label>
+      <button type="button" id="openApps"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Ứng dụng</button>
+      <button type="button" id="shot" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16v4"/></svg>Chụp màn hình</button>
+      <button type="button" class="mouse" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 7v3.5"/></svg>Chuột</button>
+      <button type="button" id="openSizes" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Cỡ hình</button>
+      <button type="button" id="lang" hidden><b>VI</b>Gõ dấu</button>
+      <button type="button" id="openText"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 11h16M4 16h9"/></svg>Soạn sẵn</button>
+      <button type="button" id="more" aria-expanded="false" aria-controls="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg>Thêm</button>
+    </div>
+    <button type="button" id="mini" aria-label="Hiện thanh nút"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg></button>
+    <div id="strip" hidden>
+      <label class="btn" aria-label="Chọn ảnh trong Album"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M3.5 17.5l5-5 3.5 3.5 3-3 5.5 5.5"/></svg><input class="pick" type="file" accept="image/*" multiple></label>
+      <button type="button" class="toScan" aria-label="Quét giấy tờ"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8.5h8M8 12h8M8 15.5h5"/></svg></button>
+      <button type="button" class="mouse" aria-pressed="false" aria-label="Chế độ chuột"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 7v3.5"/></svg></button>
+      <button type="button" class="mic" aria-label="Nhập bằng giọng nói"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button>
+      <div id="keys"></div>
+      <button type="button" id="hideKeys" aria-label="Ẩn bàn phím"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="3" width="19" height="12" rx="2.5"/><path d="M6.5 7h.01M10 7h.01M14 7h.01M17.5 7h.01M8.5 11h7M9 18.5l3 2.5 3-2.5"/></svg></button>
+    </div>
+    <div id="kb" hidden></div>
+    <div id="tools" hidden>
+      <button type="button" id="toPhone" aria-label="Đổi sang bàn phím của điện thoại"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c5 5.5 5 12.5 0 18M12 3c-5 5.5-5 12.5 0 18"/></svg></button>
+      <label class="btn" aria-label="Chọn ảnh trong Album"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M3.5 17.5l5-5 3.5 3.5 3-3 5.5 5.5"/></svg><input class="pick" type="file" accept="image/*" multiple></label>
+      <button type="button" class="toScan" aria-label="Quét giấy tờ"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8.5h8M8 12h8M8 15.5h5"/></svg></button>
+      <button type="button" class="mouse" aria-pressed="false" aria-label="Chế độ chuột"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 7v3.5"/></svg></button>
+      <button type="button" class="mic" aria-label="Nhập bằng giọng nói"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button>
+      <button type="button" id="hideMine" aria-label="Ẩn bàn phím"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="3" width="19" height="12" rx="2.5"/><path d="M6.5 7h.01M10 7h.01M14 7h.01M17.5 7h.01M8.5 11h7M9 18.5l3 2.5 3-2.5"/></svg></button>
+    </div>
+    <form id="edit" hidden></form>
+    <div id="styles" role="dialog" aria-labelledby="stylesTitle" hidden>
+      <h2 id="stylesTitle">Kiểu thao tác</h2>
+      <div class="foot"><button type="button" id="stylesDone" class="primary">Xong</button></div>
+    </div>
+    <div id="share" role="dialog" aria-labelledby="shareTitle" hidden>
+      <h2 id="shareTitle">Nút Ảnh vào thẳng thư viện</h2>
+      <p>Cài một lần trong ứng dụng Phím tắt của iPhone. Sau đó bấm Ảnh là thư viện mở ra ngay, quay lại HRemote thì ảnh tự dán.</p>
+      <ol>
+        <li><span>Mở Phím tắt, bấm dấu + để tạo phím tắt mới, đặt tên đúng là <b>HRemote</b>.</span></li>
+        <li><span>Thêm tác vụ <b>Chọn ảnh</b>, bật chọn nhiều ảnh.<small>Tiếng Anh: Select Photos, Select Multiple</small></span></li>
+        <li><span>Thêm tác vụ <b>Tạo tệp nén ZIP</b>.<small>Tiếng Anh: Make Archive</small></span></li>
+        <li><span>Thêm tác vụ <b>Lấy nội dung của URL</b>. Ô URL chọn biến Đầu vào phím tắt. Phương thức chọn POST. Nội dung yêu cầu chọn Tệp, rồi chọn tệp nén ở bước 3.<small>Tiếng Anh: Get Contents of URL, Shortcut Input, POST, File</small></span></li>
+        <li><span>Nếu có, thêm tác vụ <b>Mở ứng dụng</b> và chọn HRemote để tự quay lại đây.<small>Tiếng Anh: Open App</small></span></li>
+      </ol>
+      <p style="margin:0">Lần đầu chạy, iPhone hỏi quyền xem ảnh và quyền kết nối tới máy đích. Bấm Cho phép. Tên tác vụ trên máy bạn có thể hơi khác.</p>
+      <div class="end"><button type="button" id="shareOff">Dùng cách cũ</button><button type="button" id="shareOn" class="primary">Đã cài, bật lên</button></div>
+    </div>
+    <form id="voiceSet" role="dialog" aria-labelledby="voiceTitle" hidden>
+      <h2 id="voiceTitle">Nhập bằng giọng nói</h2>
+      <p>Google nhận diện tiếng nói, tự thêm dấu câu và sửa câu theo lời bạn. Cần một khóa của Google, cài một lần cho mọi thiết bị.</p>
+      <ol>
+        <li><span>Mở <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>, đăng nhập tài khoản Google rồi bấm <b>Create API key</b>.</span></li>
+        <li><span>Chép khóa vừa tạo và dán vào ô dưới đây.<small>Khóa được mã hóa và chỉ nằm trên máy đích.</small></span></li>
+      </ol>
+      <label>Khóa Google<input id="voiceKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label>Tên riêng, từ hay dùng, cách nhau bằng dấu phẩy<textarea id="voiceWords" placeholder="Ví dụ: Quảng Trị, HRemote, Claude Code"></textarea></label>
+      <p style="margin:0">Ở gói miễn phí, Google được dùng giọng nói và chữ của bạn để cải thiện sản phẩm. Muốn đọc nội dung cần giữ kín thì bật thanh toán cho khóa trong Google AI Studio, giá khoảng 0,2 USD mỗi giờ đọc.</p>
+      <p id="voiceErr" role="alert"></p>
+      <div class="end"><button type="button" class="del" id="voiceForget">Gỡ khóa</button><button type="button" id="voiceNo">Đóng</button><button class="primary" id="voiceSave">Lưu</button></div>
+    </form>
+    <div id="order" role="dialog" aria-labelledby="orderTitle" hidden>
+      <h2 id="orderTitle">Sắp xếp hàng phím</h2>
+      <p>Kéo từng phím tới chỗ bạn muốn. Phím đầu tiên nằm ngoài cùng bên trái.</p>
+      <div class="chips"></div>
+      <div class="end"><button type="button" id="orderReset">Về mặc định</button><button type="button" id="orderDone" class="primary">Xong</button></div>
+    </div>
+    <div id="sizes" role="dialog" aria-labelledby="sizesTitle" hidden>
+      <h2 id="sizesTitle">Cỡ màn hình</h2>
+      <h3 id="fitsTitle"></h3>
+      <div class="fits" role="radiogroup" aria-labelledby="fitsTitle"></div>
+      <p id="sizesText"></p>
+      <div class="list" id="sizesList"></div>
+      <h3 id="fillTitle">Hình trên thiết bị này</h3>
+      <div class="tabs" id="fill" role="radiogroup" aria-labelledby="fillTitle"></div>
+      <div class="list" id="sizesMore"></div>
+    </div>
+    <div id="apps" role="dialog" aria-labelledby="appsTitle" hidden>
+      <h2 id="appsTitle">Ứng dụng đang mở</h2>
+      <div class="list" id="appList"></div>
+      <h3 id="wideTitle">Cửa sổ trên máy đích</h3>
+      <div class="tabs" id="wide" role="radiogroup" aria-labelledby="wideTitle"></div>
+    </div>
+    <form id="compose" hidden>
+      <button type="button" class="plain" id="closeText" aria-label="Đóng ô soạn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <textarea id="text" placeholder="Soạn rồi bấm Gõ" aria-label="Chữ sẽ gõ vào máy đích"></textarea>
+      <button class="primary" id="send">Gõ</button>
+      <button type="button" class="plain" id="enter" aria-label="Gõ rồi nhấn Enter"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v6a3 3 0 0 1-3 3H5M9 10l-4 4 4 4"/></svg></button>
+    </form>
+  </footer>
+</div>
+</body></html>

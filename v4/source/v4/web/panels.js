@@ -266,7 +266,7 @@ export function installPanels({
         }
 
         const link = el('a', null, 'rowIconBtn');
-        link.href = '/display/' + encodeURIComponent(d.id);
+        link.href = '/viewer/' + encodeURIComponent(d.id);
         link.target = '_blank';
         link.rel = 'noopener';
         link.title = t('panel.openNewTab');

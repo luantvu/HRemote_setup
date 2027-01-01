@@ -86,7 +86,7 @@ async function startServer() {
       res.end(JSON.stringify(body));
       return;
     }
-    const file = pathname === '/' || pathname.startsWith('/display/') ? 'index.html' : pathname.slice(1);
+    const file = pathname === '/' || pathname.startsWith('/viewer') ? 'viewer.html' : pathname.slice(1);
     try {
       const content = await readFile(path.join(root, 'web', file));
       res.setHeader('Content-Type', ({ '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css',

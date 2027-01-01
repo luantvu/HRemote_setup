@@ -415,7 +415,7 @@ function startViewer() {
         return;
       }
       const routeID =
-        location.pathname.split('/')[1] === 'display'
+        location.pathname.split('/')[1] === 'viewer'
           ? decodeURIComponent(location.pathname.split('/')[2] || '')
           : null;
       const id = routeID ?? readStorage('localStorage', 'hremote4.lastDisplay');
@@ -429,7 +429,7 @@ function startViewer() {
         return;
       }
       if (fellBackFromRoute) {
-        history.replaceState(null, '', '/display/' + encodeURIComponent(next.id));
+        history.replaceState(null, '', '/viewer/' + encodeURIComponent(next.id));
       }
       await selectDisplay(next, false, generation);
     } catch (error) {
@@ -484,7 +484,7 @@ function startViewer() {
     if (prefs.codec !== 'auto' && !hostCodecs.includes(prefs.codec)) prefs.codec = 'auto';
     save();
     writeStorage('localStorage', 'hremote4.lastDisplay', display.id);
-    const path = '/display/' + encodeURIComponent(display.id) + location.search;
+    const path = '/viewer/' + encodeURIComponent(display.id) + location.search;
     if (push) history.pushState(null, '', path);
     else if (location.pathname !== path) history.replaceState(null, '', path);
     document.title =
@@ -565,7 +565,7 @@ function startViewer() {
         } else {
           const fallback = status.displays.find((d) => d.primary) || status.displays[0];
           if (fallback) {
-            history.replaceState(null, '', '/display/' + encodeURIComponent(fallback.id));
+            history.replaceState(null, '', '/viewer/' + encodeURIComponent(fallback.id));
             await selectDisplay(fallback, false, beginSelection(), false);
           } else {
             panels?.closePanel();

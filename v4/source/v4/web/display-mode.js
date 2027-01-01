@@ -242,7 +242,7 @@ export function displayModeControls(content, id, onChange, initialHost, sessionI
         const route = hasVirtual ? '/api/displays/virtual/mode' : '/api/displays';
         const next = await api(route, 'POST', target(matchScale() === '2', true));
         if (!active()) return;
-        location.assign('/display/' + encodeURIComponent(next.id));
+        location.assign('/viewer/' + encodeURIComponent(next.id));
         return;
       }
       const body =

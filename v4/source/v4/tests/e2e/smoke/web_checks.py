@@ -74,7 +74,7 @@ def run_display_panel_scroll_check(
     )
     try:
         wait_until(
-            lambda: cdp.evaluate(f"location.pathname === '/display/{display_id}'", session_id),
+            lambda: cdp.evaluate(f"location.pathname === '/viewer/{display_id}'", session_id),
             "Timed out loading scroll-1 display",
         )
         setup = cdp.evaluate(
@@ -262,7 +262,7 @@ def run_touch_cursor_pulse_check(
             },
             session_id=touch_sid,
         )
-        cdp.call("Page.navigate", {"url": f"{base_url}/display/touch-1"}, session_id=touch_sid)
+        cdp.call("Page.navigate", {"url": f"{base_url}/viewer/touch-1"}, session_id=touch_sid)
         wait_until(
             lambda: cdp.evaluate("!!window.__touchChannel && !!document.getElementById('touchCursor')", touch_sid),
             "Timed out loading touch-1 in mobile emulator",
@@ -447,7 +447,7 @@ def run_direct_touch_pan_and_drag_check(
             {"source": DIRECT_TOUCH_INIT_SCRIPT},
             session_id=sid,
         )
-        cdp.call("Page.navigate", {"url": f"{base_url}/display/touch-direct-1"}, session_id=sid)
+        cdp.call("Page.navigate", {"url": f"{base_url}/viewer/touch-direct-1"}, session_id=sid)
         wait_until(
             lambda: cdp.evaluate(
                 "window.__directInputOpen === true && !!document.getElementById('mouseButton')",
@@ -710,7 +710,7 @@ def run_folder_drop_error_check(
             },
             session_id=sid,
         )
-        cdp.call("Page.navigate", {"url": f"{base_url}/display/drop-1"}, session_id=sid)
+        cdp.call("Page.navigate", {"url": f"{base_url}/viewer/drop-1"}, session_id=sid)
         wait_until(
             lambda: cdp.evaluate(
                 "window.__dropSessionReady === true && !!document.getElementById('stage') && !!document.getElementById('transferToast')",

@@ -744,11 +744,12 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, HostState& state) {
         res.set_content(std::move(png), "image/png");
         res.set_header("Cache-Control", "public, max-age=86400");
     });
-    auto serveIndexHtml = [&, web, isDirect, buildStatusDoc](const Req& r, Res& res) {
+    // The HRemote page for phones and tablets, and the desktop viewer under /viewer.
+    auto servePage = [&, web, isDirect, buildStatusDoc](const wchar_t* file, const Req& r, Res& res) {
         const bool allowInline = !isDirect || !r.authorizationId.empty();
         if (allowInline && r.method == "GET") {
             if (!test) updaterMgr.checkIfStale(resolvedLanguage(), skippedUpdateVersion());
-            std::string html = readSmallFile(fs::join(web, L"index.html"));
+            std::string html = readSmallFile(fs::join(web, file));
             auto pos = html.find("<script");
             if (!html.empty() && pos != std::string::npos) {
                 auto statusDoc = buildStatusDoc(r);
@@ -759,11 +760,12 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, HostState& state) {
                 return;
             }
         }
-        if (!res.file(fs::join(web, L"index.html"), "text/html; charset=utf-8")) res.status = 404;
+        if (!res.file(fs::join(web, file), "text/html; charset=utf-8")) res.status = 404;
     };
-    srv.Get("/", serveIndexHtml);
-    srv.Get("/index.html", serveIndexHtml);
-    srv.Get("/display/{id}", serveIndexHtml);
+    auto serveRemote = [servePage](const Req& r, Res& res) { servePage(L"index.html", r, res); };
+    auto serveViewer = [servePage](const Req& r, Res& res) { servePage(L"viewer.html", r, res); };
+    for (const char* p : {"/", "/index.html", "/display/{id}"}) srv.Get(p, serveRemote);
+    for (const char* p : {"/viewer", "/viewer.html", "/viewer/{id}"}) srv.Get(p, serveViewer);
     srv.mount(web);
 }
 } // namespace tv::host_detail

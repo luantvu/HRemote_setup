@@ -6,6 +6,7 @@
 #include <mstcpip.h>
 #include "HostInternal.h"
 #include "Tools.h"
+#include "rtc/ToolsInput.h"
 #include <mbedtls/sha256.h>
 #include <algorithm>
 #include <cstdlib>
@@ -191,7 +192,8 @@ void forward(int port, const std::string& token, const Req& r, Res& res, const h
 bool isToolRoute(std::string_view path) {
     if (path.starts_with("/api/scan/")) return true;
     for (const char* p : {"/api/scan", "/api/apps", "/api/photo", "/api/attach", "/api/voice", "/api/voice/setup",
-                          "/api/shortcuts", "/api/focus", "/api/scroll", "/api/tools"})
+                          "/api/shortcuts", "/api/focus", "/api/scroll", "/api/tools", "/api/view", "/api/input",
+                          "/api/display", "/api/share", "/api/share/photo", "/api/share/photos", "/api/share/end"})
         if (path == p) return true;
     return false;
 }
@@ -199,13 +201,16 @@ bool isToolRoute(std::string_view path) {
 void registerToolRoutes(http::Server& srv, HostState& state) {
     const int port = toolsPort(state.test);
     const std::string token = digest("tools:" + state.localKey);
+    tools::InputLink::configure(port, tools::kHeader, token);
     auto get = [port, token](const Req& r, Res& res) { forward(port, token, r, res, nullptr); };
     http::Server::StreamHandler post = [port, token](const Req& r, Res& res, const http::ContentReader& reader) {
         forward(port, token, r, res, &reader);
     };
     for (const char* p : {"/scan/", "/scan/{file}", "/api/scan", "/api/scan/{part}", "/api/apps", "/api/voice",
-                          "/api/shortcuts", "/api/focus", "/api/scroll", "/api/tools"}) srv.Get(p, get);
+                          "/api/shortcuts", "/api/focus", "/api/scroll", "/api/tools", "/api/view", "/api/display",
+                          "/api/share", "/api/share/photo"}) srv.Get(p, get);
     for (const char* p : {"/api/scan/{part}", "/api/apps", "/api/photo", "/api/attach", "/api/voice",
-                          "/api/voice/setup", "/api/shortcuts"}) srv.Post(p, post);
+                          "/api/voice/setup", "/api/shortcuts", "/api/input", "/api/display", "/api/share",
+                          "/api/share/photos", "/api/share/end"}) srv.Post(p, post);
 }
 } // namespace tv::host_detail

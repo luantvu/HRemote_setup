@@ -133,6 +133,12 @@ bool checkBodyLimit(const Req& r, Res& res) {
     return true;
 }
 
+// The iPhone Shortcuts app sends photos without an Origin. A web page always has one, and
+// the companion asks for the one-time ticket in the address.
+bool fromShortcut(const Req& r) {
+    return r.method == "POST" && r.path == "/api/share/photos" && !r.has_header("Origin");
+}
+
 void registerTailnetAuth(http::Server& server, HostState& state) {
     server.set_pre_routing_handler([&state](const Req& r, Res& res) {
         bool hostLocal = state.local(r);
@@ -158,7 +164,7 @@ void registerTailnetAuth(http::Server& server, HostState& state) {
             }
         }
         if (!allowed || r.has_header("Tailscale-Funnel-Request") ||
-            (r.method != "GET" && r.method != "HEAD" && r.get_header_value("Origin") != (hostLocal ? "http://" : "https://") + host)) {
+            (r.method != "GET" && r.method != "HEAD" && !fromShortcut(r) && r.get_header_value("Origin") != (hostLocal ? "http://" : "https://") + host)) {
             replyError(res, "Private same-origin connection required", 403);
             return http::Server::HandlerResponse::Handled;
         }

@@ -401,8 +401,8 @@ def run_unavailable_storage_check(
                 _wait_next(offer_requests, offers_before, f"{mode_name}: unavailable-storage startup did not reach /api/offer", 10)
 
                 initial_path = cdp.evaluate("location.pathname", session)
-                if initial_path != "/display/disp-1":
-                    raise RuntimeError(f"{mode_name}: expected /display/disp-1, got {initial_path!r}")
+                if initial_path != "/viewer/disp-1":
+                    raise RuntimeError(f"{mode_name}: expected /viewer/disp-1, got {initial_path!r}")
 
                 pin_seq = cdp.evaluate(
                     """(() => {
@@ -431,7 +431,7 @@ def run_unavailable_storage_check(
                 )
                 _wait_next(offer_requests, offers_before_switch, f"{mode_name}: display switch did not reach /api/offer", 10)
                 switched_path = cdp.evaluate("location.pathname", session)
-                if switched_path != "/display/disp-2":
+                if switched_path != "/viewer/disp-2":
                     raise RuntimeError(f"{mode_name}: display switch failed: {switched_path!r}")
 
                 status_state["update"] = {"current": "2.4.0", "available": "2.5.0", "state": "installing"}

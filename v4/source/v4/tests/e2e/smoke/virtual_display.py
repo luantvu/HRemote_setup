@@ -431,7 +431,7 @@ def run_mode_upgrade_smoke(cdp: CDPClient, session_id: str) -> CheckResult:
             request(path + "/mode", "POST", initial)
         metrics(1280, 720)
         origin = evaluate("location.origin")
-        cdp.call("Page.navigate", {"url": f"{origin}/display/{display_id}?codec=h264"}, session_id=session_id)
+        cdp.call("Page.navigate", {"url": f"{origin}/viewer/{display_id}?codec=h264"}, session_id=session_id)
         first = wait_frame(1280, 720)
         answer = evaluate("window.__smoke.peer.remoteDescription.sdp")
         if not re.search(r"profile-level-id=[0-9a-f]{4}20\b", answer, re.I):

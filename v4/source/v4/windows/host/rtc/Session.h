@@ -4,6 +4,7 @@
 #include "focus/TextFocusProbe.h"
 #include "Loopback.h"
 #include "RtcMedia.h"
+#include "ToolsInput.h"
 #include <tailrtc.h>
 #include <atomic>
 #include <chrono>
@@ -119,6 +120,7 @@ private:
     std::atomic<uint64_t> lastSasReqMs_{0};
     std::atomic<uint64_t> peerEventCount_{0};
     bool timerPeriodActive_ = false;
+    tools::InputLink toolsInput_{[this](const std::string& why) { sendMessage("hr-error:" + why); }};
     int maxBitrateLimit_ = 25000000;
     int lastTargetBitrate_ = 4000000;
     bool hasTransportTarget_ = false;

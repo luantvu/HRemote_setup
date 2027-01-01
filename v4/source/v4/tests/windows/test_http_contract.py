@@ -86,6 +86,7 @@ class HTTPContract(unittest.TestCase):
         self.files = self.root / 'files'; self.files.mkdir()
         self.index = b'<!doctype html><title>HTTP contract fixture</title>'
         (self.web / 'index.html').write_bytes(self.index)
+        (self.web / 'viewer.html').write_bytes(b'<!doctype html><title>Viewer</title>')
         (self.root / 'private.txt').write_bytes(b'private parent resource')
         for name in ['app.js', 'style.css', 'image.webp', 'icon.png', 'icon.svg', 'app.webmanifest']:
             (self.web / name).write_bytes(('fixture:' + name).encode())
@@ -209,6 +210,12 @@ class HTTPContract(unittest.TestCase):
         self.assertEqual(seen[2][3], big)
         self.assertEqual(self.request('/api/attach', 'POST', {'Origin': 'http://evil.example'}, b'x')[0], 403)
         self.assertEqual(len(seen), 4)
+        # The iPhone Shortcuts app sends no Origin, and may only do so on this one path.
+        self.assertEqual(self.request('/api/share/photos?t=1', 'POST', {}, b'zip')[0], 200)
+        self.assertEqual(self.request('/api/share/photos?t=1', 'POST', {'Origin': 'http://evil.example'}, b'zip')[0], 403)
+        self.assertEqual(self.request('/api/share', 'POST', {}, b'{}')[0], 403)
+        self.assertEqual(self.request('/api/view?mon=0')[0], 200)
+        self.assertEqual([s[1] for s in seen[4:]], ['/api/share/photos?t=1', '/api/view?mon=0'])
     def test_shutdown_with_idle_keepalive(self):
         with Wire(self.port) as c:
             c.send(self.header())
@@ -300,6 +307,7 @@ class HTTPContract(unittest.TestCase):
             r = self.request(path); self.assertEqual(r[0], 200); self.assertEqual(r[2], self.index)
             self.assertEqual(r[1]['content-type'], 'text/html; charset=utf-8')
             self.assertEqual(r[1]['x-frame-options'], 'DENY'); self.assertEqual(r[1]['x-content-type-options'], 'nosniff')
+        for path in ['/viewer', '/viewer/1']: self.assertIn(b'Viewer', self.request(path)[2])
         for file, mime in [('app.js', 'text/javascript'), ('style.css','text/css'), ('image.webp','image/webp'), ('icon.png','image/png'), ('icon.svg','image/svg+xml'), ('app.webmanifest','application/manifest+json')]:
             with self.subTest(file=file):
                 r = self.request('/'+file); self.assertEqual(r[0], 200); self.assertEqual(r[1]['content-type'], mime)

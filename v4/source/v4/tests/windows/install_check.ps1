@@ -32,9 +32,21 @@ try {
     $status = Wait-For 'nhân trả lời' 40 { Call '/api/status' }
     Write-Host $status.Content
     $page = (Call '/').Content
-    if ($page -notmatch 'toolsButton') { throw 'trang điều khiển thiếu nút Công cụ' }
+    if ($page -notmatch 'openKeys') { throw 'trang điều khiển thiếu nút Bàn phím' }
     Wait-For 'phần phụ trả lời qua nhân' 40 { (Call '/api/tools').Content -match '"ok":\s*true' } | Out-Null
     Write-Host (Call '/api/apps').Content
+    if ((Call '/viewer').Content -notmatch 'toolsButton') { throw 'trang cho máy tính thiếu nút Công cụ' }
+    $view = (Call '/api/view?cursor=1').Content
+    Write-Host $view
+    if ($view -notmatch '"tag"') { throw 'phần phụ không báo khung đang xem' }
+    if ($view -match '"screen"') {
+        $s = ($view | ConvertFrom-Json).screen
+        $body = @{ mon = 0; area = ($s -join ','); events = @(@{ t = 'move'; x = 0.5; y = 0.5 }) } | ConvertTo-Json -Depth 4
+        $key = (Get-Content $keyFile -Raw).Trim()
+        Invoke-WebRequest "$base/api/input" -Method Post -Body $body -ContentType 'application/json' -Headers @{ 'X-HRemote4-Local' = $key; Origin = $base } -TimeoutSec 5 -UseBasicParsing | Out-Null
+        $c = ((Call '/api/view?cursor=1').Content | ConvertFrom-Json).cursor
+        if ([Math]::Abs($c[0] - 0.5) -gt 0.01 -or [Math]::Abs($c[1] - 0.5) -gt 0.01) { throw "con trỏ không tới giữa màn hình: $c" }
+    }
     try { Invoke-WebRequest 'http://127.0.0.1:17591/api/tools' -TimeoutSec 5 -UseBasicParsing | Out-Null; $open = $true } catch { $open = $false }
     if ($open) { throw 'phần phụ nhận lệnh không có mã' }
 

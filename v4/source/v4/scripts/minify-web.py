@@ -577,19 +577,22 @@ def _minify_dir(web_dir: str, use_esbuild: bool = True, export_i18n_dir: str | N
 
     bundled_js = False
     removed_js: set[str] = set()
-    app_js = os.path.join(web_dir, "app.js")
-    if esbuild and os.path.isfile(app_js):
-        bundle_bytes = _esbuild_bundle_app(esbuild, app_js)
-        if bundle_bytes is not None:
-            with open(app_js, "wb") as f:
-                f.write(_terser_minify(bundle_bytes))
-            if node:
-                res = subprocess.run([node, "--check", app_js], capture_output=True, text=True)
-                if res.returncode != 0:
-                    print(f"JS syntax check failed after bundle: {app_js}\n{res.stderr}", file=sys.stderr)
-                    return 1
+    # viewer.html loads app.js and index.html loads page.js; each becomes one file.
+    entries = [n for n in ("app.js", "page.js") if os.path.isfile(os.path.join(web_dir, n))]
+    if esbuild and entries:
+        bundles = {name: _esbuild_bundle_app(esbuild, os.path.join(web_dir, name)) for name in entries}
+        if all(b is not None for b in bundles.values()):
+            for name, data in bundles.items():
+                path = os.path.join(web_dir, name)
+                with open(path, "wb") as f:
+                    f.write(_terser_minify(data))
+                if node:
+                    res = subprocess.run([node, "--check", path], capture_output=True, text=True)
+                    if res.returncode != 0:
+                        print(f"JS syntax check failed after bundle: {path}\n{res.stderr}", file=sys.stderr)
+                        return 1
             for name in os.listdir(web_dir):
-                if name.endswith(".js") and name != "app.js":
+                if name.endswith(".js") and name not in entries:
                     os.remove(os.path.join(web_dir, name))
                     removed_js.add(name)
             bundled_js = True

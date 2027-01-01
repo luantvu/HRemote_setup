@@ -31,6 +31,7 @@ export function initSession({
   onVideoPlaying,
   onDisplayChange,
   onSessionReady,
+  onHostText,
   getInput,
   getTransfer,
   getOverlay,
@@ -352,6 +353,7 @@ export function initSession({
           return;
         }
         if (data === 'session-locked') { stopSession(); ov()?.showLocked(); return; }
+        if (typeof data === 'string') onHostText?.(data);
         if (data === 'direction-switched' || data === 'session-replaced') directionSwitched(data === 'session-replaced' ? t('conn.lost') : t('conn.directionSwitched'));
       };
       const stream = new MediaStream();

@@ -676,7 +676,7 @@ def run_empty_clipboard_check(ws_url: str, base_url: str, status_state: dict[str
     status_state.update(_desktop_status("clipboard"), platform="linux")
     try:
         with cdp_case(ws_url, LOOPBACK_OFFER_JS) as (cdp, _, sid, _diag):
-            cdp.call("Page.navigate", {"url": f"{base_url}/display/clipboard"}, session_id=sid)
+            cdp.call("Page.navigate", {"url": f"{base_url}/viewer/clipboard"}, session_id=sid)
             wait_until(lambda: cdp.evaluate(
                 "window.__hostInput?.readyState === 'open' && document.getElementById('connection').hidden", sid
             ), "Clipboard loopback did not connect")

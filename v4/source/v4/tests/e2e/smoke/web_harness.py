@@ -434,8 +434,8 @@ class SmokeHTTPHandler(http.server.SimpleHTTPRequestHandler):
             self.send_response(204)
             self.end_headers()
             return
-        if path.startswith("/display/"):
-            self.path = "/index.html"
+        if path == "/" or path.startswith("/viewer"):
+            self.path = "/viewer.html"
         super().do_GET()
 
     def do_POST(self) -> None:
@@ -571,7 +571,7 @@ def run_swap_ctrl_cmd_check(
     )
     try:
         wait_until(
-            lambda: cdp.evaluate("location.pathname === '/display/swap-1' && window.__swapInputOpen === true", session_id),
+            lambda: cdp.evaluate("location.pathname === '/viewer/swap-1' && window.__swapInputOpen === true", session_id),
             "Timed out loading swap-1 with intercepted input DataChannel",
         )
         res = cdp.evaluate(

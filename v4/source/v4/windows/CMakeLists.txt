@@ -1,10 +1,10 @@
 cmake_minimum_required(VERSION 3.24)
-set(HREMOTE4_VERSION "4.1.1" CACHE STRING "Release version (e.g. 1.0.2 or v1.0.2)")
+set(HREMOTE4_VERSION "4.2.0" CACHE STRING "Release version (e.g. 1.0.2 or v1.0.2)")
 string(REGEX REPLACE "^[vV]" "" _tv_ver "${HREMOTE4_VERSION}")
 if(_tv_ver MATCHES "^([0-9]+\\.[0-9]+\\.[0-9]+)")
   set(TV_NUMERIC_VERSION "${CMAKE_MATCH_1}")
 else()
-  set(TV_NUMERIC_VERSION "4.1.1")
+  set(TV_NUMERIC_VERSION "4.2.0")
 endif()
 project(HRemote4Windows VERSION ${TV_NUMERIC_VERSION} LANGUAGES C CXX RC)
 function(tv_add_version_rc target desc internal orig)
@@ -88,6 +88,7 @@ add_library(rtc STATIC
   host/rtc/Input.cpp
   host/rtc/RtcMedia.cpp
   host/rtc/Session.cpp
+  host/rtc/ToolsInput.cpp
   host/rtc/Loopback.cpp
   ../shared/TailOpus.c
 )
@@ -322,6 +323,10 @@ if(HREMOTE4_BUILD_TESTS)
   target_link_libraries(test_session_bitrate PRIVATE host)
   add_test(NAME test_session_bitrate COMMAND test_session_bitrate)
 
+  add_executable(test_tools_input tests/test_tools_input.cpp)
+  target_link_libraries(test_tools_input PRIVATE host)
+  add_test(NAME test_tools_input COMMAND test_tools_input)
+
   add_executable(test_transfer_download tests/test_transfer_download.cpp)
   target_link_libraries(test_transfer_download PRIVATE host)
   add_test(NAME test_transfer_download COMMAND test_transfer_download)
@@ -363,7 +368,7 @@ if(HREMOTE4_BUILD_TESTS)
   add_test(NAME test_desktop_rotation COMMAND test_desktop_rotation)
 
   if(MSVC)
-    foreach(_tv_test test_json test_capture_fit test_software_pipeline test_hevc_vui test_encoder_async test_transfer_path test_miniqr test_tailopus test_lzma_bcj test_tar_unpack test_wake_on_lan test_direct_network test_input test_stylus test_wheel test_tailnet_serve test_session_bitrate test_transfer_download test_privileged_boundaries test_firewall_sync test_direct_auth test_peers_auth test_peer_discovery test_wgc_seh test_wgc_bridge test_desktop_rotation)
+    foreach(_tv_test test_json test_capture_fit test_software_pipeline test_hevc_vui test_encoder_async test_transfer_path test_miniqr test_tailopus test_lzma_bcj test_tar_unpack test_wake_on_lan test_direct_network test_input test_stylus test_wheel test_tailnet_serve test_session_bitrate test_tools_input test_transfer_download test_privileged_boundaries test_firewall_sync test_direct_auth test_peers_auth test_peer_discovery test_wgc_seh test_wgc_bridge test_desktop_rotation)
       target_compile_options(${_tv_test} PRIVATE /utf-8)
     endforeach()
   endif()

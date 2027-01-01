@@ -44,7 +44,7 @@ def run_ime_checks(cdp, session_id, status_state, wait_until):
             status_state["displays"][0]["id"] = display_id
             cdp.evaluate("window.__imeInputOpen = false; document.getElementById('reconnect').click()", session_id)
             wait_until(
-                lambda: cdp.evaluate(f"location.pathname === '/display/{display_id}' && window.__imeInputOpen", session_id),
+                lambda: cdp.evaluate(f"location.pathname === '/viewer/{display_id}' && window.__imeInputOpen", session_id),
                 f"Timed out opening IME input channel for {platform}",
             )
             result = cdp.evaluate(
@@ -316,7 +316,7 @@ def run_ime_checks(cdp, session_id, status_state, wait_until):
             )
             status_state["platform"] = "windows"
             status_state["displays"][0]["id"] = "ime-android"
-            cdp.call("Page.navigate", {"url": f"{origin}/display/ime-android"}, session_id=android_sid)
+            cdp.call("Page.navigate", {"url": f"{origin}/viewer/ime-android"}, session_id=android_sid)
             wait_until(
                 lambda: cdp.evaluate("Boolean(window.__androidInputOpen && document.getElementById('dockKeyboard') && !document.getElementById('dockKeyboard').hidden)", android_sid),
                 "Timed out opening Android soft keyboard channel",

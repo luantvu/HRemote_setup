@@ -106,7 +106,7 @@ impl Server {
     pub fn take_share(&self, r: &mut Req, w: &mut Resp) {
         let ticket = r.q("t").to_string();
         let ok = match self.shares.lock().find(&ticket) {
-            Some(x) if x.state == State::Wait && self.devices.valid(&x.key) => {
+            Some(x) if x.state == State::Wait && (self.core_key.is_some() || self.devices.valid(&x.key)) => {
                 x.state = State::Receive;
                 true
             }

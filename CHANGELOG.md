@@ -1,3 +1,12 @@
+## 4.2.0
+
+- iPhone và iPad dùng lại giao diện và cách thao tác của HRemote 2: cử chỉ một ngón và hai ngón, bàn phím riêng, thanh nút, bảng Thêm, cỡ màn hình, điều khiển riêng một ứng dụng. Phần hình vẫn là của HRemote 4.
+- Nút Ảnh mở Phím tắt của iPhone dùng được lại.
+- Có thêm công tắc Nghe tiếng máy đích trong Tùy chỉnh, tắt sẵn.
+- Trình duyệt trên máy tính vẫn dùng trang của bản 4.1, nay ở địa chỉ /viewer.
+- Chưa mở khóa Windows từ xa được trên HRemote 4.
+- Mới thử trên iPhone, iPad giả lập.
+
 ## 4.1.1
 
 - Bản mới dựng trên nhân của TailRemote: hình truyền thẳng qua WebRTC, nén bằng card đồ họa. Đo trên máy thật được 60 hình/giây.

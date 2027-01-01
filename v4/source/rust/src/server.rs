@@ -291,6 +291,7 @@ impl Server {
             "/api/scroll" => (Some((Paired, |s, r, w| s.scroll_at(r, w))), None),
             "/api/shortcuts" => (Some((Paired, |s, r, w| s.shortcuts(r, w))), Some((Paired, |s, r, w| s.save_shortcuts(r, w)))),
             "/api/tools" if self.core_key.is_some() => (Some((Paired, |s, r, w| s.tools_state(r, w))), None),
+            "/api/view" if self.core_key.is_some() => (Some((Paired, |s, r, w| s.view(r, w))), None),
             "/api/update" => (None, Some((Paired, |s, r, w| s.update(r, w)))),
             "/api/update/now" => (None, Some((Paired, |s, r, w| s.start_update(r, w)))),
             "/api/health" => (Some((Local, |s, r, w| s.health(r, w))), None),

@@ -91,6 +91,7 @@ Session::~Session() {
     if (textFocus_) textFocus_->stop();
     const bool hadTransport = (transport_ != nullptr);
     if (hadTransport) http::globalTransferPacer().sessionEnded();
+    toolsInput_.stop(); // it answers over the transport
     loopback_.stop();
     std::unique_ptr<VideoPipeline> videoToStop;
     {
@@ -174,6 +175,10 @@ void Session::onDataChannelMessageCb(void* ud, const uint8_t* data, size_t len) 
         return;
     }
     std::string_view msg(reinterpret_cast<const char*>(data), len);
+    if (msg.starts_with("hr:")) {
+        self->toolsInput_.push(std::string(msg.substr(3)));
+        return;
+    }
     if (msg == "request-keyframe") {
         const uint64_t now = GetTickCount64();
         uint64_t prev = self->lastKeyframeReqMs_.load(std::memory_order_relaxed);

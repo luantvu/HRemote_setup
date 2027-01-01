@@ -10,14 +10,16 @@ use crate::apps::APP_LINGER;
 use crate::auth::{hash, same};
 use crate::base::*;
 use crate::http::{Req, Resp, Service};
-use crate::server::Server;
+use crate::server::{Server, POLL_MAX};
 use crate::{journal, sys};
-use serde_json::json;
+use serde_json::{json, Value};
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 pub const TOOLS_PORT: u16 = 17591;
+const VIEW_STEP: Duration = Duration::from_millis(30);
 pub const TOOLS_HEADER: &str = "X-HRemote4-Tools";
 
 /// Mã đi kèm mỗi lệnh. Là mã băm nên chương trình khác có chiếm cổng cũng không lấy được
@@ -33,7 +35,22 @@ fn known(path: &str) -> bool {
         || path.starts_with("/api/scan/")
         || matches!(
             path,
-            "/api/apps" | "/api/photo" | "/api/attach" | "/api/voice" | "/api/voice/setup" | "/api/shortcuts" | "/api/focus" | "/api/scroll" | "/api/tools"
+            "/api/apps"
+                | "/api/photo"
+                | "/api/attach"
+                | "/api/voice"
+                | "/api/voice/setup"
+                | "/api/shortcuts"
+                | "/api/focus"
+                | "/api/scroll"
+                | "/api/tools"
+                | "/api/view"
+                | "/api/input"
+                | "/api/display"
+                | "/api/share"
+                | "/api/share/photo"
+                | "/api/share/photos"
+                | "/api/share/end"
         )
 }
 
@@ -73,6 +90,79 @@ impl Server {
             "held": self.apps.holds(id),
             "front": front,
         }));
+    }
+
+    /// Mọi thứ trang trên điện thoại cần biết ngoài hình: đang xem khung nào, con trỏ ở đâu,
+    /// chỗ nhập chữ, ứng dụng nào che lên. Câu trả lời được giữ lại tới khi khác với bản trang
+    /// đang có (tag), hoặc hết POLL_MAX.
+    pub fn view(self: &Arc<Self>, r: &mut Req, w: &mut Resp) {
+        let mon: usize = r.q("mon").parse().unwrap_or(0);
+        let app: u64 = r.q("app").parse().unwrap_or(0);
+        let (caret, cursor) = (r.q("caret") == "1", r.q("cursor") == "1");
+        let had = r.q("tag").to_string();
+        self.ctl.touch();
+        self.apps.touch(app);
+        if had.is_empty() {
+            let me = self.clone();
+            go("hỏi ô nhập lần đầu", move || {
+                me.desk.focus(); // Claude cần được hỏi trước một lần mới sẵn sàng trả lời
+            });
+        }
+        let start = Instant::now();
+        loop {
+            let v = self.view_now(mon, app, caret, cursor);
+            let tag = hash(&v.to_string())[..16].to_string();
+            if tag != had || start.elapsed() > POLL_MAX {
+                let mut v = v;
+                v["tag"] = json!(tag);
+                return w.json(&v);
+            }
+            if r.ctx.sleep(VIEW_STEP) && r.ctx.check().is_err() {
+                return w.abort(); // trang đã đóng
+            }
+        }
+    }
+
+    fn view_now(&self, mon: usize, app: u64, caret: bool, cursor: bool) -> Value {
+        if self.desk.locked() {
+            return json!({ "locked": true });
+        }
+        let mons = self.desk.monitors();
+        let Some(&first) = mons.first() else { return json!({ "locked": true }) };
+        let mut at = if mon < mons.len() { mon } else { 0 };
+        let mut screen = mons.get(at).copied().unwrap_or(first);
+        let mut area = screen;
+        let mut v = json!({ "monitors": mons.len() });
+        if app != 0 {
+            match self.desk.app_area(app) {
+                Some((a, front)) => {
+                    // Hình là của màn đang chứa phần giữa cửa sổ.
+                    let (mx, my) = (a.x + a.w / 2, a.y + a.h / 2);
+                    if let Some(i) = mons.iter().position(|m| mx >= m.x && mx < m.x + m.w && my >= m.y && my < m.y + m.h) {
+                        at = i;
+                        screen = mons[i];
+                    }
+                    area = a;
+                    v["app"] = json!(app);
+                    v["held"] = json!(self.apps.holds(app));
+                    v["front"] = json!(front);
+                }
+                None => v["gone"] = json!(true),
+            }
+        }
+        let share = |x: i32, y: i32| ((x - area.x) as f64 / area.w.max(1) as f64, (y - area.y) as f64 / area.h.max(1) as f64);
+        v["mon"] = json!(at);
+        v["screen"] = json!([screen.x, screen.y, screen.w, screen.h]);
+        v["area"] = json!([area.x, area.y, area.w, area.h]);
+        if cursor {
+            let (x, y) = self.desk.cursor();
+            v["cursor"] = json!(share(x, y));
+        }
+        if caret {
+            let p = self.desk.caret().map(|c| share(c.x, c.y + c.h / 2));
+            v["caret"] = json!(p.filter(|p| (0.0..=1.0).contains(&p.0) && (0.0..=1.0).contains(&p.1)));
+        }
+        v
     }
 }
 
@@ -114,6 +204,7 @@ pub fn run_tools(key_file: PathBuf, port: u16, photos: &Path, data: &Path, old: 
     go("việc mỗi giây", move || loop {
         std::thread::sleep(secs(1));
         me.apps.expire(APP_LINGER);
+        me.ctl.release_idle(secs(5)); // mất kết nối khi đang giữ phím hay nút chuột
     });
     let quit = s.quit.clone();
     let ward = sys::open_ward(parent)?;
